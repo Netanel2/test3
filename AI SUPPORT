@@ -1,3 +1,23 @@
-Severity	Code	Description	Project	File	Line	Suppression State
-Error	CS0136	A local or parameter named 'action' cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter	SupportChat	C:\apps\SupportChat\SupportChat\Program.cs	1140	Active
-Error	CS0136	A local or parameter named 'action' cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter	SupportChat	C:\apps\SupportChat\SupportChat\Program.cs	1098	Active
+תיקון 1
+לחץ Ctrl+F וחפש:
+bool action = Regex.IsMatch
+
+
+שנה רק את תחילת השורה ל:
+bool isAction = Regex.IsMatch
+
+
+חשוב להשאיר את כל המשך השורה כפי שהוא.
+תיקון 2
+חפש את השורה הבאה:
+if (!followup && (isQuestion || !action || !(maybeFile || maybeMail || maybeSql))) return new { kind = "none" };
+
+
+והחלף אותה בשורה הזאת:
+if (!followup && (isQuestion || !isAction || !(maybeFile || maybeMail || maybeSql))) return new { kind = "none" };
+
+
+לאחר התיקון
+- שמור באמצעות Ctrl+S.
+- בצע קומפילציה באמצעות Ctrl+Shift+B.
+- אם אין שגיאות, הפעל באמצעות F5.
