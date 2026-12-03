@@ -1,549 +1,102 @@
-if (op == "scheduleOpen")
-                    {
-                        if (string.IsNullOrWhiteSpace(src) || string.IsNullOrWhiteSpace(time)) return new { kind = "none" };
-                        return new { kind = "file", op = op, source = src, dest = "", pattern = pat, dateHint = "", time = time };
-                    }
-                    if (op == "open")
-                    {
-                        if (string.IsNullOrWhiteSpace(src)) return new { kind = "none" };
-                        return new { kind = "file", op = op, source = src, dest = "", pattern = pat, dateHint = "" };
-                    }
-                    if (op == "search")
-                    {
-                        if (string.IsNullOrWhiteSpace(query)) return new { kind = "none" };
-                        return new { kind = "file", op = op, query = query, root = root };
-                    }
-                    if (op == "mkdir")
-                    {
-                        if (string.IsNullOrWhiteSpace(dst)) return new { kind = "none" };
-                        return new { kind = "file", op = op, source = "", dest = dst, pattern = pat, dateHint = "" };
-                    }
-                    if (op == "rename")
-                    {
-                        if (string.IsNullOrWhiteSpace(src) || string.IsNullOrWhiteSpace(newName)) return new { kind = "none" };
-                        return new { kind = "file", op = op, source = src, dest = "", pattern = pat, dateHint = dateHint, newName = newName };
-                    }
-                    if (op == "delete")
-                    {
-                        if (string.IsNullOrWhiteSpace(src)) return new { kind = "none" };
-                        return new { kind = "file", op = op, source = src, dest = "", pattern = pat, dateHint = dateHint };
-                    }
-
-                    if (string.IsNullOrWhiteSpace(src)) return new { kind = "none" };
-                    if (op == "analyze") return new { kind = "file", op = op, source = src, dest = "", pattern = pat, dateHint = dateHint };
-                    if (string.IsNullOrWhiteSpace(dst)) return new { kind = "none" };
-                    return new { kind = "file", op = op, source = src, dest = dst, pattern = pat, dateHint = dateHint };
-                }
-                if (kind == "excel")
-                {
-                    string action = Str(d, "action");
-                    var validActions = new[] { "create", "append", "rtl", "setCell", "deleteRow", "deleteColumn", "read", "truncateColumn", "format", "columnWidth", "freezeHeader", "addSheet", "compute", "sort", "findDuplicates", "columnStats", "inspect" };
-                    if (!validActions.Contains(action)) return new { kind = "clarify", message = "לא זוהתה פעולת Excel תקינה" };
-                    string path = Str(d, "path") ?? "";
-                    if (string.IsNullOrWhiteSpace(path)) return new { kind = "none" };
-                    object rows = d.ContainsKey("rows") ? d["rows"] : new object[0];
-                    string cell = Str(d, "cell") ?? "";
-                    string value = Str(d, "value") ?? "";
-                    string rowStr = Str(d, "row") ?? "";
-                    string column = Str(d, "column") ?? "";
-                    string range = Str(d, "range") ?? "";
-                    string maxLength = Str(d, "maxLength") ?? "";
-                    string targetLength = Str(d, "targetLength") ?? "";
-                    bool bold = false; try { bold = d.ContainsKey("bold") && Convert.ToBoolean(d["bold"]); } catch { }
-                    string color = Str(d, "color") ?? "";
-                    string width = Str(d, "width") ?? "";
-                    string sheet = Str(d, "sheet") ?? "";
-                    string opField = Str(d, "op") ?? "";
-                    string order = Str(d, "order") ?? "asc";
-                    return new { kind = "excel", action = action, path = path, rows = rows, cell = cell, value = value, row = rowStr, column = column, range = range, maxLength = maxLength, targetLength = targetLength, bold = bold, color = color, width = width, sheet = sheet, op = opField, order = order };
-                }
-                if (kind == "mail")
-                {
-                    string query = Str(d, "query") ?? "";
-                    bool unreadOnly = false; try { unreadOnly = d.ContainsKey("unreadOnly") && Convert.ToBoolean(d["unreadOnly"]); } catch { }
-                    string dateFilter = Str(d, "dateFilter"); if (dateFilter != "today" && dateFilter != "yesterday") dateFilter = "all";
-                    string folder = Str(d, "folder") ?? "";
-                    string mode = Str(d, "mode"); if (mode != "summarize") mode = "list";
-                    int count = (unreadOnly || dateFilter != "all") ? 50 : 10;
-                    try { var cc = Str(d, "count"); if (!string.IsNullOrEmpty(cc)) count = Convert.ToInt32(Convert.ToDouble(cc)); } catch { }
-                    if (count < 1) count = 10; if (count > 50) count = 50;
-                    return new { kind = "mail", query = query, count = count, unreadOnly = unreadOnly, dateFilter = dateFilter, folder = folder, mode = mode };
-                }
-                if (kind == "sendmail")
-                {
-                    string to = Str(d, "to") ?? "";
-                    string subject = Str(d, "subject") ?? "";
-                    string mbody = Str(d, "body") ?? "";
-                    return new { kind = "sendmail", to = to, subject = subject, body = mbody };
-                }
-                if (kind == "sqljob")
-                {
-                    string action = Str(d, "action"); if (action != "run") action = "list";
-                    string dateFilter2 = Str(d, "dateFilter"); if (dateFilter2 != "yesterday") dateFilter2 = "today";
-                    string jobName = Str(d, "jobName") ?? "";
-                    return new { kind = "sqljob", action = action, dateFilter = dateFilter2, jobName = jobName };
-                }
-                if (kind == "sqljobhistory")
-                {
-                    string jobName2 = Str(d, "jobName") ?? "";
-                    string fromDate = Str(d, "fromDate") ?? "";
-                    string toDate = Str(d, "toDate") ?? "";
-                    string status2 = Str(d, "status"); if (status2 != "failed" && status2 != "success") status2 = "all";
-                    bool includeSteps = false; try { includeSteps = d.ContainsKey("includeSteps") && Convert.ToBoolean(d["includeSteps"]); } catch { }
-                    int limit2 = 50; try { var l = Str(d, "limit"); if (!string.IsNullOrEmpty(l)) limit2 = Convert.ToInt32(Convert.ToDouble(l)); } catch { }
-                    if (limit2 < 1) limit2 = 50; if (limit2 > 200) limit2 = 200;
-                    return new { kind = "sqljobhistory", jobName = jobName2, fromDate = fromDate, toDate = toDate, status = status2, includeSteps = includeSteps, limit = limit2 };
-                }
-                return new { kind = "clarify", message = "לא זוהתה פעולה נתמכת. אפשר לנסח מחדש או לשאול שאלה כללית." };
-            }
-            catch (Exception ex) { throw new Exception("שגיאה בפענוח סיווג: " + ex.GetType().Name); }
+   catch (Exception ex) { return new { jobName = "", confidence = "low", reason = "שגיאת AI: " + ex.Message }; }
         }
 
-        static Outlook.MAPIFolder FindFolderByName(Outlook.NameSpace ns, string name)
+        static void CheckInboxForJobTriggers()
         {
-            foreach (Outlook.MAPIFolder store in ns.Folders)
-            {
-                var found = SearchFolderTree(store, name);
-                if (found != null) return found;
-            }
-            return null;
-        }
-        static Outlook.MAPIFolder SearchFolderTree(Outlook.MAPIFolder folder, string name)
-        {
-            try { if (folder.Name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) return folder; } catch { }
-            try
-            {
-                foreach (Outlook.MAPIFolder sub in folder.Folders)
-                {
-                    var found = SearchFolderTree(sub, name);
-                    if (found != null) return found;
-                }
-            }
-            catch { }
-            return null;
-        }
-
-        static bool ReadMailCore(string query, int count, bool unreadOnly, string dateFilter, string folder, out List<MailInfo> mails, out string error)
-        {
-            mails = new List<MailInfo>(); error = null;
             lock (OutlookLock)
             {
                 var app = new Outlook.Application();
                 var ns = app.GetNamespace("MAPI");
-                Outlook.MAPIFolder targetFolder;
-                if (!string.IsNullOrWhiteSpace(folder))
-                {
-                    targetFolder = FindFolderByName(ns, folder.Trim());
-                    if (targetFolder == null) { error = "לא נמצאה תיקייה בשם: " + folder; return false; }
-                }
-                else { targetFolder = ns.GetDefaultFolder(Outlook.OlDefaultFolders.olFolderInbox); }
-                var items = targetFolder.Items;
+                var inbox = ns.GetDefaultFolder(Outlook.OlDefaultFolders.olFolderInbox);
+                var items = inbox.Items;
                 items.Sort("[ReceivedTime]", true);
-
-                bool isFiltering = unreadOnly || dateFilter != "all" || !string.IsNullOrEmpty(query);
-                int scanLimit = isFiltering ? 2000 : 500;
-                DateTime today = DateTime.Today;
-
                 int scanned = 0;
                 foreach (object o in items)
                 {
-                    if (mails.Count >= count) break;
-                    scanned++; if (scanned > scanLimit) break;
+                    scanned++; if (scanned > 100) break;
                     var mail = o as Outlook.MailItem; if (mail == null) continue;
+                    if (!mail.UnRead) continue;
+                    string entryId; try { entryId = mail.EntryID; } catch { continue; }
+                    if (ProcessedMailIds.Contains(entryId)) continue;
 
-                    if (unreadOnly && !mail.UnRead) continue;
+                    string senderEmail = ResolveSenderEmail(mail);
+                    bool senderAllowed = !string.IsNullOrEmpty(senderEmail) && AutoJobAllowedSenders.Contains(senderEmail.ToLowerInvariant());
+                    if (!senderAllowed) continue;
 
-                    DateTime received = DateTime.MinValue; bool hasDate = true;
-                    try { received = mail.ReceivedTime; } catch { hasDate = false; }
-                    if (dateFilter == "today" && (!hasDate || received.Date != today)) continue;
-                    if (dateFilter == "yesterday" && (!hasDate || received.Date != today.AddDays(-1))) continue;
+                    ProcessedMailIds.Add(entryId);
+                    try { mail.UnRead = false; mail.Save(); } catch { }
 
-                    string subj = mail.Subject ?? "(ללא נושא)";
-                    string from = mail.SenderName ?? "";
-                    string bodyText = mail.Body ?? "";
-                    if (!string.IsNullOrEmpty(query) && bodyText.Contains(AutoMsgMarker)) continue; // מדלגים על הודעות אוטומטיות של המערכת עצמה בחיפוש מילות מפתח רגיל
-                    if (!string.IsNullOrEmpty(query))
+                    string subj = mail.Subject ?? ""; string bodyText = mail.Body ?? "";
+                    var classification = ClassifyJobEmailIntent(subj, bodyText, AutoJobAllowedJobs).GetAwaiter().GetResult();
+                    string jobName = "", confidence = "low", reason = "";
+                    try
                     {
-                        string hay = (subj + " " + from + " " + bodyText).ToLowerInvariant();
-                        var terms = query.Split(',').Select(t => t.Trim().ToLowerInvariant()).Where(t => t.Length > 0).ToArray();
-                        if (terms.Length > 0 && !terms.Any(t => hay.Contains(t))) continue;
+                        jobName = (string)classification.GetType().GetProperty("jobName").GetValue(classification) ?? "";
+                        confidence = (string)classification.GetType().GetProperty("confidence").GetValue(classification) ?? "low";
+                        reason = (string)classification.GetType().GetProperty("reason").GetValue(classification) ?? "";
                     }
-                    string preview = bodyText.Replace("\r", " ").Replace("\n", " ").Trim();
-                    if (preview.Length > 200) preview = preview.Substring(0, 200) + "...";
-                    string date = hasDate ? received.ToString("dd/MM/yyyy HH:mm") : "";
-                    mails.Add(new MailInfo { subject = subj, from = from, date = date, preview = preview, unread = mail.UnRead });
-                }
-                Console.WriteLine("📧 הוחזרו " + mails.Count + " מיילים.");
-                return true;
-            }
-        }
+                    catch { }
 
-        static object ReadMail(string query, int count, bool unreadOnly = false, string dateFilter = "all", string folder = "")
-        {
-            List<MailInfo> mails; string err;
-            bool ok = ReadMailCore(query, count, unreadOnly, dateFilter, folder, out mails, out err);
-            if (!ok) return new { ok = false, error = err };
-            return new { ok = true, mails = mails };
-        }
+                    if (string.IsNullOrWhiteSpace(jobName)) continue; // המייל לא זוהה כקשור לאף JOB מהרשימה המותרת
 
-        static async Task<string> SummarizeMailFrequency(string question, List<MailInfo> mails)
-        {
-            if (mails == null || mails.Count == 0) return "לא נמצאו מיילים תואמים, אז אי אפשר להעריך תדירות.";
-            if (!InternalContextApproved) return "נמצאו " + mails.Count + " מיילים. התוצאות מוצגות מקומית ללא ניתוח חיצוני.";
-            var sb = new StringBuilder();
-            foreach (var m in mails) sb.Append("- " + m.date + " | " + m.subject + "\n");
-            string prompt =
-                "המשתמש שאל: \"" + question + "\"\n" +
-                "הנה רשימת מיילים תואמים שנמצאו (תאריך ונושא), מהחדש לישן:\n" + sb.ToString() + "\n" +
-                "בהתבסס על התאריכים בלבד, ענה בעברית בקצרה ובמדויק על השאלה (למשל תדירות משוערת, כל כמה ימים, האם יומי/שבועי וכו'). אם אין מספיק נתונים כדי לקבוע תבנית ברורה, אמור זאת בכנות.";
-            var b = new Dictionary<string, object> { { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] { new Dictionary<string, object> { { "text", prompt } } } } } } } };
-            try { return ReadText(await Post(ApiBase + ChatModel + ":generateContent", b)).Trim(); }
-            catch (Exception ex) { return "לא הצלחתי לסכם: " + ex.Message; }
-        }
+                    // הגנה כפולה: לוודא שהשם שחזר מה-AI באמת קיים ברשימת המותרים, מילה במילה
+                    string matchedJob = AutoJobAllowedJobs.FirstOrDefault(j => string.Equals(j, jobName, StringComparison.OrdinalIgnoreCase));
+                    if (matchedJob == null) continue;
 
+                    Console.WriteLine("🧭 זיהוי AI: JOB='" + matchedJob + "' ביטחון=" + confidence + " נימוק: " + reason);
 
-        static object SendMail(string to, string subject, string body)
-        {
-            lock (OutlookLock)
-            {
-                if (string.IsNullOrWhiteSpace(to)) return new { ok = false, error = "לא הוגדר נמען (to)." };
-                try
-                {
-                    var app = new Outlook.Application();
-                    Outlook.MailItem mail = (Outlook.MailItem)app.CreateItem(Outlook.OlItemType.olMailItem);
-                    mail.To = to.Trim();
-                    mail.Subject = subject ?? "";
-                    mail.Body = body ?? "";
-                    mail.Send();
-                    Console.WriteLine("✉️ נשלח מייל אל: " + to);
-                    return new { ok = true };
-                }
-                catch (Exception ex) { return new { ok = false, error = "שגיאה בשליחה: " + ex.Message }; }
-            }
-        }
-
-
-        static object SendAutoMail(string to, string subject, string body)
-        {
-            return SendMail(to, subject, (body ?? "") + "\n\n" + AutoMsgMarker);
-        }
-
-        static string SqlConnStr()
-        {
-            if (string.IsNullOrWhiteSpace(SqlServer)) return null;
-            return "Server=" + SqlServer + ";Database=msdb;Integrated Security=True;TrustServerCertificate=True;Connection Timeout=10;";
-        }
-
-        static object ListFailedJobs(string dateFilter)
-        {
-            string cs = SqlConnStr();
-            if (cs == null) return new { ok = false, error = "לא הוגדר SQL_SERVER בקובץ ה-.env." };
-            DateTime day = dateFilter == "yesterday" ? DateTime.Today.AddDays(-1) : DateTime.Today;
-            string dayStr = day.ToString("yyyyMMdd");
-            var jobs = new List<object>();
-            try
-            {
-                using (var conn = new SqlConnection(cs))
-                {
-                    conn.Open();
-                    string sql = @"SELECT j.name AS JobName, h.run_date, h.run_time, h.message
-                                   FROM msdb.dbo.sysjobs j
-                                   JOIN msdb.dbo.sysjobhistory h ON j.job_id = h.job_id
-                                   WHERE h.step_id = 0 AND h.run_status = 0 AND h.run_date = @d
-                                   ORDER BY h.run_date DESC, h.run_time DESC";
-                    using (var cmd = new SqlCommand(sql, conn))
+                    if (confidence == "high")
                     {
-                        cmd.Parameters.AddWithValue("@d", dayStr);
-                        using (var r = cmd.ExecuteReader())
+                        string startErr; DateTime startedAt = DateTime.Now;
+                        bool started = TryRunSqlJob(matchedJob, out startErr);
+                        if (started)
                         {
-                            while (r.Read())
-                            {
-                                string name = r["JobName"] as string ?? "";
-                                int rd = r["run_date"] is int ? (int)r["run_date"] : 0;
-                                int rt = r["run_time"] is int ? (int)r["run_time"] : 0;
-                                string msg = r["message"] as string ?? "";
-                                if (msg.Length > 300) msg = msg.Substring(0, 300) + "...";
-                                string timeStr = rt.ToString("D6");
-                                string dateFmt = rd.ToString().Length == 8 ? (rd.ToString().Substring(6, 2) + "/" + rd.ToString().Substring(4, 2) + "/" + rd.ToString().Substring(0, 4)) : rd.ToString();
-                                jobs.Add(new { name = name, date = dateFmt, time = timeStr.Substring(0, 2) + ":" + timeStr.Substring(2, 2) + ":" + timeStr.Substring(4, 2), message = msg });
-                            }
+                            SendAutoMail(senderEmail, "אושר: JOB '" + matchedJob + "' הופעל אוטומטית", "זיהיתי מהמייל שלך (ברמת ביטחון גבוהה) שצריך להריץ את '" + matchedJob + "', והפעלתי אותו כעת. נעדכן כשתהיה תוצאה סופית.\n\nנימוק הזיהוי: " + reason);
+                            Task.Run(() => MonitorJobAndReport(matchedJob, senderEmail, startedAt));
+                        }
+                        else
+                        {
+                            SendAutoMail(senderEmail, "שגיאה בהפעלת JOB '" + matchedJob + "'", "זיהיתי בקשה להריץ את '" + matchedJob + "' אך ההפעלה נכשלה: " + startErr);
                         }
                     }
-                }
-                Console.WriteLine("🗄️ נמצאו " + jobs.Count + " JOBs שנכשלו.");
-                return new { ok = true, jobs = jobs };
-            }
-            catch (Exception ex) { return new { ok = false, error = "שגיאת SQL: " + ex.Message }; }
-        }
-
-        static string FormatSqlHHMMSS(int v)
-        {
-            string t = v.ToString().PadLeft(6, '0');
-            return t.Substring(0, 2) + ":" + t.Substring(2, 2) + ":" + t.Substring(4, 2);
-        }
-        static string FormatSqlYyyyMmDd(int v)
-        {
-            string t = v.ToString().PadLeft(8, '0');
-            return t.Substring(6, 2) + "/" + t.Substring(4, 2) + "/" + t.Substring(0, 4);
-        }
-
-        // Tool כללי, קריאה בלבד: sql.job_history — מחזיר נתונים גולמיים בלבד, בלי לפרש/לענות בעצמו.
-        // ה-AI הוא זה שמנתח את הנתונים (סינון/השוואה/ספירה/דפוסים) לפי שאלת המשתמש — לא הקוד.
-        static bool QueryJobHistoryCore(string jobName, string fromDate, string toDate, string status, bool includeSteps, int limit, out List<JobHistoryRecord> records, out string error)
-        {
-            records = new List<JobHistoryRecord>(); error = null;
-            string cs = SqlConnStr();
-            if (cs == null) { error = "לא הוגדר SQL_SERVER בקובץ ה-.env."; return false; }
-            if (limit < 1 || limit > 200) limit = 200; // תקרה קשיחה, כדי לא להציף את ה-AI בכמות בלתי מוגבלת של מידע
-            try
-            {
-                using (var conn = new SqlConnection(cs))
-                {
-                    conn.Open();
-                    var sql = new StringBuilder(@"SELECT TOP (@lim) j.name AS JobName, h.run_date, h.run_time, h.run_duration, h.run_status, h.step_id, h.step_name, h.message
-                                                   FROM msdb.dbo.sysjobs j
-                                                   JOIN msdb.dbo.sysjobhistory h ON j.job_id = h.job_id
-                                                   WHERE 1=1 ");
-                    if (!string.IsNullOrWhiteSpace(jobName)) sql.Append(" AND j.name LIKE @jobName ");
-                    if (!includeSteps) sql.Append(" AND h.step_id = 0 ");
-                    if (!string.IsNullOrWhiteSpace(fromDate)) sql.Append(" AND h.run_date >= @fromDate ");
-                    if (!string.IsNullOrWhiteSpace(toDate)) sql.Append(" AND h.run_date <= @toDate ");
-                    if (status == "failed") sql.Append(" AND h.run_status = 0 ");
-                    else if (status == "success") sql.Append(" AND h.run_status = 1 ");
-                    sql.Append(" ORDER BY h.run_date DESC, h.run_time DESC");
-                    using (var cmd = new SqlCommand(sql.ToString(), conn))
+                    else
                     {
-                        cmd.Parameters.AddWithValue("@lim", limit);
-                        if (!string.IsNullOrWhiteSpace(jobName)) cmd.Parameters.AddWithValue("@jobName", "%" + jobName + "%");
-                        if (!string.IsNullOrWhiteSpace(fromDate)) cmd.Parameters.AddWithValue("@fromDate", fromDate);
-                        if (!string.IsNullOrWhiteSpace(toDate)) cmd.Parameters.AddWithValue("@toDate", toDate);
-                        using (var r = cmd.ExecuteReader())
-                        {
-                            while (r.Read())
-                            {
-                                int rd = r["run_date"] is int ? (int)r["run_date"] : 0;
-                                int rt = r["run_time"] is int ? (int)r["run_time"] : 0;
-                                int rdur = r["run_duration"] is int ? (int)r["run_duration"] : 0;
-                                int rstatus = r["run_status"] is int ? (int)r["run_status"] : -1;
-                                string stepName = r["step_name"] as string ?? "";
-                                int stepId = r["step_id"] is int ? (int)r["step_id"] : 0;
-                                string msg = r["message"] as string ?? "";
-                                if (msg.Length > 500) msg = msg.Substring(0, 500) + "...";
-                                string statusText = rstatus == 1 ? "Success" : (rstatus == 0 ? "Failed" : (rstatus == 3 ? "Canceled" : (rstatus == 2 ? "Retry" : "Unknown")));
-                                records.Add(new JobHistoryRecord
-                                {
-                                    jobName = r["JobName"] as string ?? "",
-                                    runDate = FormatSqlYyyyMmDd(rd),
-                                    startTime = FormatSqlHHMMSS(rt),
-                                    duration = FormatSqlHHMMSS(rdur),
-                                    status = statusText,
-                                    stepId = stepId,
-                                    stepName = stepName,
-                                    message = msg
-                                });
-                            }
-                        }
+                        SendAutoMail(senderEmail, "צריך אישור ידני: אולי יש להריץ '" + matchedJob + "'", "קיבלתי מייל שאולי קשור להרצת JOB '" + matchedJob + "', אבל רמת הביטחון שלי נמוכה מדי (" + confidence + ") כדי להריץ אותו לבד.\n\nנימוק: " + reason + "\n\nאם אכן צריך להריץ אותו, תוכל לבקש ממני ידנית דרך הצ'אט: \"תריץ מחדש את JOB '" + matchedJob + "'\".");
+                        Console.WriteLine("📋 נשלחה התראה בלבד (ללא הרצה אוטומטית) עבור JOB '" + matchedJob + "'.");
                     }
                 }
-                return true;
             }
-            catch (Exception ex) { error = "שגיאת SQL: " + ex.Message; return false; }
         }
 
-        static async Task<string> AnalyzeJobHistory(string question, string jobName, List<JobHistoryRecord> records)
+
+        static void AutoJobListenerLoop()
         {
-            if (records.Count == 0) return "לא נמצאו רשומות היסטוריה תואמות" + (string.IsNullOrWhiteSpace(jobName) ? "." : (" עבור JOB בשם '" + jobName + "'."));
-            if (!InternalContextApproved) return "נמצאו " + records.Count + " רשומות. סיכום סטטוסים: " + string.Join(", ", records.GroupBy(r => r.status).Select(g => g.Key + ": " + g.Count()));
-            var analysisSet = records.Count > 100 ? records.Take(100).ToList() : records; // תקרה נוספת לפני שליחה בפועל ל-AI
-            var sb = new StringBuilder();
-            foreach (var rec in analysisSet)
-                sb.Append(rec.runDate + " " + rec.startTime + " | " + rec.jobName + " | שלב " + rec.stepId + " (" + rec.stepName + ") | " + rec.status + " | משך: " + rec.duration + " | הודעה: " + rec.message + "\n");
+            while (true)
+            {
+                try { CheckInboxForJobTriggers(); }
+                catch (Exception ex) { Console.WriteLine("⚠️ שגיאה במאזין המיילים: " + ex.Message); }
+                System.Threading.Thread.Sleep(AutoJobPollMinutes * 60 * 1000);
+            }
+        }
+
+        static List<Chunk> RetrieveRelevantChunks(string query, int topK)
+        { return LocalSearch(query, topK); }
+
+        static async Task<object> ExtractFileRequestDetails(string subject, string body)
+        {
+            var chunks = RetrieveRelevantChunks(subject + " " + body, TOP_K);
+            var kb = new StringBuilder();
+            foreach (var c in chunks) kb.Append("[" + c.Source + "]\n" + c.Text + "\n\n");
+
             string prompt =
-                "המשתמש שאל על היסטוריית JOBs ב-SQL Server Agent: \"" + question + "\"\n" +
-                "הנה נתוני היסטוריית ריצות רלוונטיים (מהחדש לישן" + (records.Count > analysisSet.Count ? ", מוצגות " + analysisSet.Count + " מתוך " + records.Count + " שנמצאו" : "") + "):\n\n" +
-                sb.ToString() + "\n" +
-                "נתח את הנתונים וענה על השאלה בעברית, בצורה ברורה וקצרה. אם צריך לספור/להשוות/לזהות דפוס — תעשה את זה בעצמך מתוך הנתונים שלמעלה. אל תמציא נתונים שלא מופיעים כאן.";
-            var b = new Dictionary<string, object> { { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] { new Dictionary<string, object> { { "text", prompt } } } } } } } };
-            try { return ReadText(await Post(ApiBase + ChatModel + ":generateContent", b)).Trim(); }
-            catch (Exception ex) { return "לא הצלחתי לנתח: " + ex.Message; }
-        }
-
-        static bool ArgBool(Dictionary<string, object> args, string key)
-        {
-            if (args == null || !args.ContainsKey(key) || args[key] == null) return false;
-            try { return Convert.ToBoolean(args[key]); } catch { return false; }
-        }
-        static int ArgInt(Dictionary<string, object> args, string key, int def)
-        {
-            try { var s = Str(args, key); if (!string.IsNullOrEmpty(s)) return Convert.ToInt32(Convert.ToDouble(s)); } catch { }
-            return def;
-        }
-
-        // Tool ראשון שעובר דרך ה-Agent Core החדש: sql.job_history (עוטף פונקציונליות קיימת, לא כותב לוגיקה חדשה)
-        public class SqlJobHistoryTool : ITool
-        {
-            public string Name { get { return "sql.job_history"; } }
-            public string Description
-            {
-                get
-                {
-                    return "כלי קריאה בלבד להיסטוריית JOBs ב-SQL Server Agent. מתאים לכל שאלה חופשית על היסטוריית ריצות (שגיאות, תדירות כשלים, השוואה בין תקופות, שלבים). " +
-                           "פרמטרים: jobName (שם מלא/חלקי, אופציונלי — אם לא צוין השתמש בשם JOB שהוזכר בהיסטוריית השיחה אם קיים), fromDate/toDate (yyyyMMdd, אופציונלי), status (failed/success/all), includeSteps (true/false), limit (מספר, ברירת מחדל 50), question (השאלה המקורית של המשתמש — חובה, לצורך ניתוח).";
-                }
-            }
-            public async Task<ToolResult> ExecuteAsync(Dictionary<string, object> args, ConversationContext ctx)
-            {
-                string jobName = Str(args, "jobName") ?? "";
-                string fromDate = Str(args, "fromDate") ?? "";
-                string toDate = Str(args, "toDate") ?? "";
-                string status = Str(args, "status"); if (status != "failed" && status != "success") status = "all";
-                bool includeSteps = ArgBool(args, "includeSteps");
-                int limit = ArgInt(args, "limit", 50); if (limit < 1) limit = 50; if (limit > 200) limit = 200;
-                string question = Str(args, "question"); if (string.IsNullOrWhiteSpace(question)) question = ctx.RawMessage;
-
-                List<JobHistoryRecord> records; string err;
-                bool ok = QueryJobHistoryCore(jobName, fromDate, toDate, status, includeSteps, limit, out records, out err);
-                if (!ok) return new ToolResult { status = "error", summary = err, errors = new List<string> { err } };
-                string analysis = await AnalyzeJobHistory(question, jobName, records);
-                return new ToolResult { status = "success", summary = analysis, data = new { records = records.Take(20).ToList(), count = records.Count } };
-            }
-        }
-
-        // Tool שני שעובר דרך ה-Agent Core: excel.inspect (עוטף את ExcelPlan action=inspect הקיים)
-        public class ExcelInspectTool : ITool
-        {
-            public string Name { get { return "excel.inspect"; } }
-            public string Description
-            {
-                get { return "כלי קריאה בלבד לניתוח מבנה קובץ אקסל לפני שינוי: גיליונות, עמודות, סוגי נתונים, ריקים/ייחודיים/כפולים, טווח אורך טקסט, סטטיסטיקה, דוגמאות. פרמטרים: path (נתיב מלא לקובץ, חובה)."; }
-            }
-            public Task<ToolResult> ExecuteAsync(Dictionary<string, object> args, ConversationContext ctx)
-            {
-                string path = Str(args, "path") ?? "";
-                var req = new ExcelReq { path = path, action = "inspect" };
-                object result = ExcelPlan(req);
-                bool ok = false; string error = "";
-                try { ok = (bool)result.GetType().GetProperty("ok").GetValue(result); } catch { }
-                if (!ok)
-                {
-                    try { error = (string)result.GetType().GetProperty("error").GetValue(result); } catch { }
-                    return Task.FromResult(new ToolResult { status = "error", summary = error, errors = new List<string> { error } });
-                }
-                return Task.FromResult(new ToolResult { status = "success", summary = "ניתוח הקובץ הושלם.", data = result });
-            }
-        }
-
-        static bool TryRunSqlJob(string jobName, out string error)
-        {
-            error = null;
-            string cs = SqlConnStr();
-            if (cs == null) { error = "לא הוגדר SQL_SERVER בקובץ ה-.env."; return false; }
-            if (string.IsNullOrWhiteSpace(jobName)) { error = "לא צוין שם JOB."; return false; }
-            try
-            {
-                using (var conn = new SqlConnection(cs))
-                {
-                    conn.Open();
-                    using (var cmd = new SqlCommand("msdb.dbo.sp_start_job", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.AddWithValue("@job_name", jobName.Trim());
-                        cmd.ExecuteNonQuery();
-                    }
-                }
-                Console.WriteLine("▶️ הופעל JOB: " + jobName);
-                return true;
-            }
-            catch (Exception ex) { error = ex.Message; return false; }
-        }
-
-        static object RunSqlJob(string jobName)
-        {
-            string err;
-            bool ok = TryRunSqlJob(jobName, out err);
-            if (ok) return new { ok = true };
-            return new { ok = false, error = "שגיאה בהרצת ה-JOB: " + err };
-        }
-
-        static DateTime ParseSqlAgentDateTime(int runDate, int runTime)
-        {
-            try
-            {
-                string ds = runDate.ToString().PadLeft(8, '0');
-                string ts = runTime.ToString().PadLeft(6, '0');
-                int y = int.Parse(ds.Substring(0, 4)), mo = int.Parse(ds.Substring(4, 2)), da = int.Parse(ds.Substring(6, 2));
-                int h = int.Parse(ts.Substring(0, 2)), mi = int.Parse(ts.Substring(2, 2)), se = int.Parse(ts.Substring(4, 2));
-                return new DateTime(y, mo, da, h, mi, se);
-            }
-            catch { return DateTime.MinValue; }
-        }
-
-        static void MonitorJobAndReport(string jobName, string notifyEmail, DateTime startedAfter)
-        {
-            string cs = SqlConnStr();
-            if (cs == null) return;
-            DateTime deadline = DateTime.Now.AddMinutes(30);
-            while (DateTime.Now < deadline)
-            {
-                System.Threading.Thread.Sleep(15000);
-                try
-                {
-                    using (var conn = new SqlConnection(cs))
-                    {
-                        conn.Open();
-                        string sql = @"SELECT TOP 1 h.run_status, h.run_date, h.run_time, h.message
-                                       FROM msdb.dbo.sysjobs j
-                                       JOIN msdb.dbo.sysjobhistory h ON j.job_id = h.job_id
-                                       WHERE j.name = @n AND h.step_id = 0
-                                       ORDER BY h.instance_id DESC";
-                        using (var cmd = new SqlCommand(sql, conn))
-                        {
-                            cmd.Parameters.AddWithValue("@n", jobName);
-                            using (var r = cmd.ExecuteReader())
-                            {
-                                if (r.Read())
-                                {
-                                    int rd = r["run_date"] is int ? (int)r["run_date"] : 0;
-                                    int rt = r["run_time"] is int ? (int)r["run_time"] : 0;
-                                    DateTime runAt = ParseSqlAgentDateTime(rd, rt);
-                                    if (runAt >= startedAfter.AddSeconds(-5))
-                                    {
-                                        int status = r["run_status"] is int ? (int)r["run_status"] : -1;
-                                        string msg = r["message"] as string ?? "";
-                                        string statusText = status == 1 ? "הסתיים בהצלחה ✅" : (status == 0 ? "נכשל ❌" : "סטטוס לא ידוע (" + status + ")");
-                                        SendAutoMail(notifyEmail, "עדכון: JOB '" + jobName + "' " + statusText, "תוצאת ריצה: " + statusText + "\n\nפירוט: " + msg);
-                                        Console.WriteLine("📬 נשלח עדכון סטטוס עבור JOB " + jobName + ": " + statusText);
-                                        return;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex) { Console.WriteLine("⚠️ שגיאה במעקב אחרי JOB: " + ex.Message); }
-            }
-            Console.WriteLine("⏱️ הזמן הקצוב למעקב אחרי JOB " + jobName + " הסתיים בלי תוצאה סופית.");
-        }
-
-        static string ResolveSenderEmail(Outlook.MailItem mail)
-        {
-            try
-            {
-                var exUser = mail.Sender != null ? mail.Sender.GetExchangeUser() : null;
-                if (exUser != null && !string.IsNullOrEmpty(exUser.PrimarySmtpAddress)) return exUser.PrimarySmtpAddress;
-            }
-            catch { }
-            try { return mail.SenderEmailAddress; } catch { return null; }
-        }
-
-        static async Task<object> ClassifyJobEmailIntent(string subject, string body, string[] allowedJobs)
-        {
-            string jobsList = string.Join(", ", allowedJobs);
-            string prompt =
-                "הנה מייל שהתקבל בתיבת הדואר. הרשימה הבאה היא כל ה-JOBs שמותר להריץ אוטומטית, ואסור לבחור שום JOB מחוץ לרשימה הזו: " + jobsList + ".\n" +
-                "בדוק אם המייל מבקש, מרמז, או מדווח על בעיה שדורשת להריץ אחד מה-JOBs האלה עכשיו.\n" +
-                "בחר JOB רק אם הוא מופיע בדיוק ברשימה שניתנה; אם לא בטוח או שהמייל לא קשור לשום JOB מהרשימה — השאר jobName ריק.\n" +
-                "החזר JSON תקין בלבד (כל שם שדה וערך מילולי במרכאות כפולות): {\"jobName\":\"שם מדויק מהרשימה או ריק\",\"confidence\":\"high\" או \"medium\" או \"low\",\"reason\":\"הסבר קצר בעברית\"}\n\n" +
+                "הנה מייל שמבקש קבצים, ומידע רקע מהמדריכים/הידע הנלמד של המערכת (יכול להכיל נתיבי תיקיות אמיתיים שנלמדו בעבר):\n\n" +
+                "=== ידע רקע ===\n" + kb.ToString() + "=== סוף ידע רקע ===\n\n" +
+                "נתח את המייל וקבע:\n" +
+                "1) requestType: \"number\" אם מבקשים לפי מספר רצף/סדרה, \"date\" אם מבקשים לפי תאריך (למשל 'ה-17 לחודש' או '17.08'), או \"none\" אם לא ברור.\n" +
+                "2) value: המספר (ספרות בלבד) אם requestType=number, או התאריך בפורמט DD.MM אם requestType=date (אם החודש לא צוין השתמש בחודש הנוכחי: " + DateTime.Now.Month.ToString("00") + ").\n" +
+                "3) sourceDir: אם ידע הרקע מזכיר נתיב תיקייה מלא בווינדוס שרלוונטי לסוג הקבצים שמבוקשים במייל הזה — החזר אותו בדיוק כפי שהוא כתוב שם. אם אין נתיב רלוונטי בידע הרקע — השאר ריק.\n" +
+                "4) destPath: נתיב תיקייה מלא בווינדוס אם המייל מבקש להעתיק/לשמור את הקבצים שם. אם לא מוזכר — השאר ריק.\n" +
+                "החזר JSON תקין בלבד: {\"requestType\":\"...\",\"value\":\"...\",\"sourceDir\":\"...\",\"destPath\":\"...\"}\n\n" +
                 "נושא המייל: " + subject + "\nתוכן המייל: " + body;
             var b = new Dictionary<string, object> { { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] { new Dictionary<string, object> { { "text", prompt } } } } } } } };
             try
@@ -552,7 +105,644 @@ if (op == "scheduleOpen")
                 Dictionary<string, object> d = null;
                 try { d = js.DeserializeObject(raw) as Dictionary<string, object>; } catch { }
                 if (d == null) { try { d = js.DeserializeObject(RepairLooseJson(raw)) as Dictionary<string, object>; } catch { } }
-                if (d == null) return new { jobName = "", confidence = "low", reason = "לא ניתן היה לפענח את תשובת ה-AI" };
-                string jn = Str(d, "jobName") ?? ""; string conf = Str(d, "confidence") ?? "low"; string reason = Str(d, "reason") ?? "";
-                return new { jobName = jn, confidence = conf, reason = reason };
+                if (d == null) return new { requestType = "none", value = "", sourceDir = "", destPath = "" };
+                string rt = Str(d, "requestType") ?? "none";
+                string val = Str(d, "value") ?? "";
+                string src = Str(d, "sourceDir") ?? "";
+                string dest = Str(d, "destPath") ?? "";
+                return new { requestType = rt, value = val, sourceDir = src, destPath = dest };
             }
+            catch { return new { requestType = "none", value = "", sourceDir = "", destPath = "" }; }
+        }
+
+        static string FindFolderByDate(string sourceDir, string dateDigitsOnly)
+        {
+            if (string.IsNullOrWhiteSpace(sourceDir) || !Directory.Exists(sourceDir)) return null;
+            var subdirs = Directory.GetDirectories(sourceDir);
+
+            int day = -1, month = -1, year;
+            if (dateDigitsOnly.Length >= 8) { int.TryParse(dateDigitsOnly.Substring(0, 2), out day); int.TryParse(dateDigitsOnly.Substring(2, 2), out month); int.TryParse(dateDigitsOnly.Substring(4, 4), out year); }
+            else { int.TryParse(dateDigitsOnly.Length >= 2 ? dateDigitsOnly.Substring(0, 2) : "", out day); if (dateDigitsOnly.Length >= 4) int.TryParse(dateDigitsOnly.Substring(2, 2), out month); year = DateTime.Now.Year; } // אין שנה מפורשת -> מניחים שנה נוכחית, כדי לא להתבלבל בין אותו יום/חודש בשנים שונות
+
+            // ניסיון 1: שם התיקייה מכיל בדיוק את הספרות המלאות (יום+חודש+שנה)
+            if (day > 0 && month > 0)
+            {
+                string full8 = day.ToString("00") + month.ToString("00") + year.ToString("0000");
+                var byFullName = subdirs.Where(d => new string(Path.GetFileName(d).Where(char.IsDigit).ToArray()) == full8).ToList();
+                if (byFullName.Count == 1) return byFullName[0];
+            }
+
+            // ניסיון 2: תאריך השינוי האחרון (Date Modified) של התיקייה תואם ליום/חודש/שנה שנקבעו
+            if (day > 0 && month > 0)
+            {
+                var byDate = subdirs.Where(d => { try { var lw = Directory.GetLastWriteTime(d); return lw.Day == day && lw.Month == month && lw.Year == year; } catch { return false; } }).ToList();
+                if (byDate.Count == 1) return byDate[0];
+            }
+            return null;
+        }
+
+        static string FindFileBySequenceNumber(string[] dirs, string number)
+        {
+            var matches = new List<string>();
+            foreach (var dir in dirs)
+            {
+                if (!Directory.Exists(dir)) continue;
+                matches.AddRange(Directory.GetFiles(dir).Where(f => Path.GetFileNameWithoutExtension(f).Contains(number)));
+            }
+            return matches.Count == 1 ? matches[0] : null; // רק אם יש התאמה יחידה וודאית בכל התיקיות ביחד — אחרת לא עושים כלום
+        }
+
+        static bool SendFileByEmail(string to, string subject, string body, string filePath, out string error)
+        {
+            lock (OutlookLock)
+            {
+                error = null;
+                try
+                {
+                    var app = new Outlook.Application();
+                    Outlook.MailItem mail = (Outlook.MailItem)app.CreateItem(Outlook.OlItemType.olMailItem);
+                    mail.To = to;
+                    mail.Subject = subject;
+                    mail.Body = body;
+                    mail.Attachments.Add(filePath);
+                    mail.Send();
+                    return true;
+                }
+                catch (Exception ex) { error = ex.Message; return false; }
+            }
+        }
+
+
+        static void CheckInboxForSmsFileRequests()
+        {
+            lock (OutlookLock)
+            {
+                var app = new Outlook.Application();
+                var ns = app.GetNamespace("MAPI");
+                var inbox = ns.GetDefaultFolder(Outlook.OlDefaultFolders.olFolderInbox);
+                var items = inbox.Items;
+                items.Sort("[ReceivedTime]", true);
+                int scanned = 0;
+                foreach (object o in items)
+                {
+                    scanned++; if (scanned > 100) break;
+                    var mail = o as Outlook.MailItem; if (mail == null) continue;
+                    if (!mail.UnRead) continue;
+                    string entryId; try { entryId = mail.EntryID; } catch { continue; }
+                    string dedupKey = "sms:" + entryId;
+                    if (ProcessedMailIds.Contains(dedupKey)) continue;
+
+                    string senderEmail = ResolveSenderEmail(mail);
+                    bool senderAllowed = !string.IsNullOrEmpty(senderEmail) && SmsFilesAllowedSenders.Contains(senderEmail.ToLowerInvariant());
+                    if (!senderAllowed) continue; // שולח לא מאושר — לא עושים כלום, בלי תגובה
+
+                    ProcessedMailIds.Add(dedupKey);
+                    try { mail.UnRead = false; mail.Save(); } catch { }
+
+                    string subj = mail.Subject ?? ""; string bodyText = mail.Body ?? "";
+                    var details = ExtractFileRequestDetails(subj, bodyText).GetAwaiter().GetResult();
+                    string requestType = "none", value = "", sourceDir = "", destPath = "";
+                    try
+                    {
+                        requestType = (string)details.GetType().GetProperty("requestType").GetValue(details) ?? "none";
+                        value = (string)details.GetType().GetProperty("value").GetValue(details) ?? "";
+                        sourceDir = (string)details.GetType().GetProperty("sourceDir").GetValue(details) ?? "";
+                        destPath = (string)details.GetType().GetProperty("destPath").GetValue(details) ?? "";
+                    }
+                    catch { }
+
+                    if (requestType == "number" && !string.IsNullOrWhiteSpace(value))
+                    {
+                        string number = value;
+                        string filePath = FindFileBySequenceNumber(SmsFilesDirs, number);
+                        if (filePath == null)
+                        {
+                            SendAutoMail(senderEmail, "לא נמצא קובץ עבור מספר " + number, "חיפשתי בתיקיות המוגדרות קובץ תואם למספר " + number + " ולא מצאתי התאמה יחידה וודאית. אנא בדוק את המספר או פנה ידנית.");
+                            Console.WriteLine("📎 לא נמצאה התאמה יחידה למספר " + number + " (מ-" + senderEmail + ").");
+                            continue;
+                        }
+                        if (!string.IsNullOrWhiteSpace(destPath))
+                        {
+                            if (!IsAllowed(destPath)) { Console.WriteLine("⛔ בקשה להעתיק אל נתיב לא מאושר (" + destPath + ") ממייל של " + senderEmail + " — לא בוצעה שום פעולה."); continue; }
+                            try
+                            {
+                                Directory.CreateDirectory(destPath);
+                                string target = Path.Combine(destPath, Path.GetFileName(filePath));
+                                if (!File.Exists(target))
+                                {
+                                    File.Copy(filePath, target);
+                                    try { File.AppendAllText(SmsAuditPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | הועתק אל: " + destPath + " | מספר: " + number + " | קובץ: " + Path.GetFileName(filePath) + " | ביקש: " + senderEmail + "\n", new UTF8Encoding(false)); } catch { }
+                                    SendAutoMail(senderEmail, "בוצע: הקובץ עבור מספר " + number + " הועתק", "הקובץ הועתק לתיקייה שביקשת: " + destPath);
+                                    Console.WriteLine("📎 הועתק קובץ '" + Path.GetFileName(filePath) + "' אל " + destPath + " (ביקש: " + senderEmail + ").");
+                                }
+                                else { SendAutoMail(senderEmail, "הקובץ כבר קיים ביעד", "קובץ בשם זה כבר קיים בתיקייה " + destPath + " — לא הוחלף."); }
+                            }
+                            catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בהעתקה אל " + destPath + ": " + ex.Message); }
+                            continue;
+                        }
+                        string sendErr;
+                        bool sent = SendFileByEmail(senderEmail, "בקשתך מספר " + number, "מצורף הקובץ המבוקש.", filePath, out sendErr);
+                        if (sent)
+                        {
+                            try { File.AppendAllText(SmsAuditPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | נשלח אל: " + senderEmail + " | מספר: " + number + " | קובץ: " + Path.GetFileName(filePath) + "\n", new UTF8Encoding(false)); } catch { }
+                            Console.WriteLine("📎 נשלח קובץ '" + Path.GetFileName(filePath) + "' אל " + senderEmail + " (מספר " + number + ").");
+                        }
+                        else { Console.WriteLine("⚠️ שגיאה בשליחת קובץ אל " + senderEmail + ": " + sendErr); }
+                        continue;
+                    }
+
+                    if (requestType == "date" && !string.IsNullOrWhiteSpace(value))
+                    {
+                        string dateDigits = new string(value.Where(char.IsDigit).ToArray());
+                        sourceDir = NormalizeMaybeUncPath(sourceDir);
+                        if (string.IsNullOrWhiteSpace(sourceDir) || !Directory.Exists(sourceDir))
+                        {
+                            Console.WriteLine("📎 לא הצלחתי לזהות תיקיית מקור ידועה עבור בקשת התאריך של " + senderEmail + " — לא נעשה דבר.");
+                            continue;
+                        }
+                        string folder = FindFolderByDate(sourceDir, dateDigits);
+                        if (folder == null)
+                        {
+                            SendAutoMail(senderEmail, "לא נמצאה תיקייה עבור תאריך " + value, "חיפשתי ב-" + sourceDir + " תיקייה תואמת לתאריך " + value + " ולא מצאתי התאמה יחידה וודאית.");
+                            Console.WriteLine("📎 לא נמצאה תיקיית תאריך תואמת (" + value + ") ב-" + sourceDir + " (מ-" + senderEmail + ").");
+                            continue;
+                        }
+                        if (string.IsNullOrWhiteSpace(destPath))
+                        {
+                            SendAutoMail(senderEmail, "צריך יעד להעתקה", "מצאתי את התיקייה המבוקשת (" + value + "), אבל בקשות של תיקייה שלמה דורשות שתציין נתיב יעד להעתקה. אנא שלח שוב וציין לאן להעתיק.");
+                            continue;
+                        }
+                        if (!IsAllowed(destPath)) { Console.WriteLine("⛔ בקשה להעתיק תיקיית תאריך אל נתיב לא מאושר (" + destPath + ") ממייל של " + senderEmail + " — לא בוצעה שום פעולה."); continue; }
+                        try
+                        {
+                            Directory.CreateDirectory(destPath);
+                            var topFiles = Directory.GetFiles(folder);
+                            int copied = 0, skipped = 0; var copyErrors = new List<string>();
+                            if (topFiles.Length == 0 && Directory.GetDirectories(folder).Length > 0)
+                            {
+                                // אין קבצים ישירות אבל יש תת-תיקיות — מעתיקים את כל העץ עם המבנה שלו
+                                int totalCount = 0; try { totalCount = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length; } catch { }
+                                lock (FsProgressLock) { FsProgressDone = 0; FsProgressTotal = totalCount; FsProgressCurrentFile = ""; }
+                                CopyDirectoryRecursive(folder, destPath, false, ref copied, ref skipped, copyErrors);
+                                lock (FsProgressLock) { FsProgressDone = totalCount; FsProgressCurrentFile = ""; }
+                            }
+                            else
+                            {
+                                lock (FsProgressLock) { FsProgressDone = 0; FsProgressTotal = topFiles.Length; FsProgressCurrentFile = ""; }
+                                for (int fi = 0; fi < topFiles.Length; fi++)
+                                {
+                                    var f = topFiles[fi];
+                                    string target = Path.Combine(destPath, Path.GetFileName(f));
+                                    lock (FsProgressLock) { FsProgressCurrentFile = Path.GetFileName(f); }
+                                    if (File.Exists(target)) { skipped++; }
+                                    else { File.Copy(f, target); copied++; }
+                                    lock (FsProgressLock) { FsProgressDone = fi + 1; }
+                                    if (topFiles.Length > 20 && (fi + 1) % 10 == 0) Console.WriteLine("📎 התקדמות העתקה: " + (fi + 1) + "/" + topFiles.Length + " (" + Math.Round(100.0 * (fi + 1) / topFiles.Length) + "%)");
+                                }
+                            }
+                            try { File.AppendAllText(SmsAuditPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | הועתקה תיקיית תאריך: " + value + " | מ: " + folder + " | אל: " + destPath + " | קבצים: " + copied + " | ביקש: " + senderEmail + "\n", new UTF8Encoding(false)); } catch { }
+                            SendAutoMail(senderEmail, "בוצע: קבצי " + value + " הועתקו", "הועתקו " + copied + " קבצים (דולגו " + skipped + " שכבר קיימים, כולל תת-תיקיות אם היו) מהתיקייה " + folder + " אל " + destPath + ".");
+                            Console.WriteLine("📎 הועתקו " + copied + " קבצים מתיקיית " + value + " אל " + destPath + " (ביקש: " + senderEmail + ").");
+                        }
+                        catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בהעתקת תיקיית תאריך אל " + destPath + ": " + ex.Message); }
+                        continue;
+                    }
+
+                    Console.WriteLine("📎 לא זוהתה בקשה ברורה למספר/תאריך במייל מ-" + senderEmail + " — לא נעשה דבר.");
+                }
+            }
+        }
+
+
+        static void SmsFilesListenerLoop()
+        {
+            System.Threading.Thread.Sleep(20000); // עיכוב פתיחה קטן כדי לא להתנגש עם המאזינים האחרים באותו רגע
+            while (true)
+            {
+                try { CheckInboxForSmsFileRequests(); }
+                catch (Exception ex) { Console.WriteLine("⚠️ שגיאה במאזין קבצי SMS: " + ex.Message); }
+                System.Threading.Thread.Sleep(AutoJobPollMinutes * 60 * 1000);
+            }
+        }
+
+        static async Task<string> ExtractSupportFact(string problemText, string solutionText)
+        {
+            string prompt =
+                "הנה שרשור מייל תמיכה: תיאור בעיה שדווחה, ותשובת פתרון שנשלחה בהמשך אותו שרשור.\n" +
+                "אם יש כאן עיקרון טכני כללי שכדאי לזכור לצמיתות לשם מענה על שאלות עתידיות דומות (מה גרם לבעיה, מה הפתרון) — כתוב אותו בעברית, בקצרה.\n" +
+                "חשוב מאוד: אסור בהחלט לכלול בתשובה שום שם פרטי, שם משפחה, מספר לקוח, ת\"ז, כתובת מייל, שם חברה של לקוח, או כל פרט מזהה אחר — רק את העיקרון הטכני הכללי, כמו נוהל פנימי.\n" +
+                "אם זו לא באמת תקלה עם פתרון בעל ערך ללמידה (למשל שיחת חולין, תיאום פגישה, או שאין תשובה ברורה) — כתוב בדיוק את המילה: NONE\n\n" +
+                "תיאור הבעיה: " + problemText + "\n\nתשובת הפתרון: " + solutionText;
+            var b = new Dictionary<string, object> { { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] { new Dictionary<string, object> { { "text", prompt } } } } } } } };
+            try
+            {
+                string result = ReadText(await Post(ApiBase + ChatModel + ":generateContent", b)).Trim();
+                if (string.IsNullOrWhiteSpace(result) || result.ToUpperInvariant().Contains("NONE")) return null;
+                return result;
+            }
+            catch { return null; }
+        }
+
+        static void ScanInboxForLearnableExchanges()
+        {
+            lock (OutlookLock)
+            {
+                var app = new Outlook.Application();
+                var ns = app.GetNamespace("MAPI");
+                var inbox = ns.GetDefaultFolder(Outlook.OlDefaultFolders.olFolderInbox);
+                var items = inbox.Items;
+                items.Sort("[ReceivedTime]", true);
+                var groups = new Dictionary<string, List<Outlook.MailItem>>();
+                int scanned = 0;
+                foreach (object o in items)
+                {
+                    scanned++; if (scanned > 300) break;
+                    var mail = o as Outlook.MailItem; if (mail == null) continue;
+                    try { if ((mail.Body ?? "").Contains(AutoMsgMarker)) continue; } catch { } // מדלגים על הודעות שהמערכת עצמה שלחה — לא ללמוד מעצמנו
+                    string topic = ""; try { topic = mail.ConversationTopic; } catch { }
+                    if (string.IsNullOrWhiteSpace(topic)) { try { topic = mail.Subject; } catch { } }
+                    if (string.IsNullOrWhiteSpace(topic)) continue;
+                    if (!groups.ContainsKey(topic)) groups[topic] = new List<Outlook.MailItem>();
+                    groups[topic].Add(mail);
+                }
+                Console.WriteLine("[אבחון-למידה] נסרקו " + scanned + " מיילים, נמצאו " + groups.Count + " שרשורים (נושאים) שונים.");
+                int candidateCount = 0, newCount = 0, multiMsgCount = 0, multiSenderCount = 0;
+                int processedThisCycle = 0;
+                foreach (var kv in groups)
+                {
+                    string topic = kv.Key;
+                    var msgs = kv.Value;
+                    bool isNew = !ProcessedEmailTopics.Contains(topic);
+                    if (isNew) newCount++;
+                    if (msgs.Count >= 2) multiMsgCount++;
+                    int distinctSendersDbg = msgs.Select(m => { try { return (ResolveSenderEmail(m) ?? "").ToLowerInvariant(); } catch { return ""; } }).Where(s => s.Length > 0).Distinct().Count();
+                    if (msgs.Count >= 2 && distinctSendersDbg >= 2) multiSenderCount++;
+                    if (isNew && msgs.Count >= 2 && distinctSendersDbg >= 2) candidateCount++;
+
+                    if (processedThisCycle >= 5) continue; // ממשיכים לספור לאבחון גם אם עברנו את המכסה, אבל לא מעבדים בפועל
+                    if (!isNew) continue;
+                    if (msgs.Count < 2) { continue; } // צריך לפחות הודעה ראשונה + תגובה כדי שיהיה "בעיה+פתרון"
+
+                    int distinctSenders = distinctSendersDbg;
+                    if (distinctSenders < 2) continue; // אותו שולח בלבד (למשל דוח אוטומטי חוזר) — לא התכתבות אמיתית, מדלגים בלי לסמן כמעובד
+
+                    ProcessedEmailTopics.Add(topic);
+                    try { File.AppendAllText(LearnedEmailTopicsPath, topic + "\n", new UTF8Encoding(false)); } catch { }
+                    processedThisCycle++;
+
+                    var sorted = msgs.OrderBy(m => { try { return m.ReceivedTime; } catch { return DateTime.MinValue; } }).ToList();
+                    string problem = sorted[0].Body ?? "";
+                    string solution = sorted[sorted.Count - 1].Body ?? "";
+
+                    Console.WriteLine("[אבחון-למידה] מעבד שרשור: '" + topic + "' (" + msgs.Count + " הודעות, " + distinctSenders + " שולחים שונים)");
+                    string fact = ExtractSupportFact(problem, solution).GetAwaiter().GetResult();
+                    Console.WriteLine("[אבחון-למידה] תוצאת AI עבור '" + topic + "': " + (fact ?? "(NONE / לא נמצא ערך ללמידה)"));
+                    if (string.IsNullOrWhiteSpace(fact)) continue;
+
+                    try
+                    {
+                        File.AppendAllText(LearnedPath, "=== נלמד ממייל תמיכה " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " ===\n" + fact.Trim() + "\n\n", new UTF8Encoding(false));
+                        var chunk = new Chunk { Source = "ידע נלמד ממיילי תמיכה", Text = fact.Trim() };
+                        chunk.Embedding = EmbedBatch(new List<string> { chunk.Text }).GetAwaiter().GetResult()[0];
+                        lock (indexLock) { index.Add(chunk); File.WriteAllText(IndexPath, js.Serialize(index), new UTF8Encoding(false)); }
+                        Console.WriteLine("🧠📧 נלמד ממייל תמיכה (נושא: " + topic + "): " + fact);
+                    }
+                    catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בשמירת למידה ממייל: " + ex.Message); }
+                }
+                Console.WriteLine("[אבחון-למידה] סיכום: " + groups.Count + " שרשורים סה\"כ | " + newCount + " חדשים (לא מעובדים) | " + multiMsgCount + " עם 2+ הודעות | " + multiSenderCount + " עם 2+ שולחים שונים | " + candidateCount + " מועמדים חדשים שעומדים בכל התנאים.");
+            }
+        }
+
+
+        static void EmailLearningLoop()
+        {
+            System.Threading.Thread.Sleep(40000); // עיכוב פתיחה קטן כדי לא להתנגש עם המאזינים האחרים באותו רגע
+            while (true)
+            {
+                try { ScanInboxForLearnableExchanges(); }
+                catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בסריקת מיילים ללמידה: " + ex.Message); }
+                System.Threading.Thread.Sleep(AutoJobPollMinutes * 60 * 1000);
+            }
+        }
+
+        static bool IsAllowed(string path)
+        {
+            if (AllowedDirs == null || AllowedDirs.Length == 0) return false; // fail closed
+            string full; try { full = Path.GetFullPath(path).TrimEnd('\\') + "\\"; } catch { return false; }
+            foreach (var d in AllowedDirs) { string bd; try { bd = Path.GetFullPath(d).TrimEnd('\\') + "\\"; } catch { continue; } if (full.StartsWith(bd, StringComparison.OrdinalIgnoreCase)) return true; }
+            return false;
+        }
+        static string Human(long b) { string[] u = { "B", "KB", "MB", "GB", "TB" }; double s = b; int i = 0; while (s >= 1024 && i < u.Length - 1) { s /= 1024; i++; } return s.ToString("0.##") + " " + u[i]; }
+        static object FsSearchByName(string query, string root)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return new { ok = false, error = "חסרה מילת חיפוש" };
+            var roots = new List<string>();
+            if (!string.IsNullOrWhiteSpace(root))
+            {
+                if (!IsAllowed(root)) return new { ok = false, error = "התיקייה מחוץ לתיקיות המותרות." };
+                if (!Directory.Exists(root)) return new { ok = false, error = "התיקייה לא קיימת: " + root };
+                roots.Add(root);
+            }
+            else if (AllowedDirs != null && AllowedDirs.Length > 0) { roots.AddRange(AllowedDirs.Where(Directory.Exists)); }
+            else return new { ok = false, error = "צריך לציין תיקיית שורש לחיפוש (אין הגבלת ALLOWED_DIRS מוגדרת שממנה אפשר לחפש אוטומטית)." };
+
+            var matches = new List<string>();
+            foreach (var r in roots)
+            {
+                try
+                {
+                    foreach (var f in Directory.EnumerateFiles(r, "*", SearchOption.AllDirectories))
+                    {
+                        if (Path.GetFileName(f).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            matches.Add(f);
+                            if (matches.Count >= 50) break;
+                        }
+                    }
+                }
+                catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בחיפוש ב-" + r + ": " + ex.Message); }
+                if (matches.Count >= 50) break;
+            }
+            return new { ok = true, query = query, count = matches.Count, matches = matches };
+        }
+
+        static object FsAnalyze(string path, bool recursive, string dateHint = "")
+        {
+            if (string.IsNullOrWhiteSpace(path)) return new { ok = false, error = "נתיב ריק" };
+            path = ResolveSourceWithDateHint(path, dateHint);
+            if (!IsAllowed(path)) return new { ok = false, error = "מחוץ לתיקיות המותרות." };
+            if (!Directory.Exists(path)) return new { ok = false, error = "התיקייה לא קיימת: " + path };
+            var files = Directory.GetFiles(path, "*", recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
+            if (files.Length == 0 && !recursive && Directory.GetDirectories(path).Length > 0)
+                files = Directory.GetFiles(path, "*", SearchOption.AllDirectories); // אין קבצים ישירות אבל יש תת-תיקיות — נספור כולל אותן
+            long total = 0; var byExt = new Dictionary<string, long[]>();
+            foreach (var f in files) { long len = 0; try { len = new FileInfo(f).Length; } catch { } total += len; string ext = Path.GetExtension(f).ToLowerInvariant(); if (ext == "") ext = "(ללא)"; if (!byExt.ContainsKey(ext)) byExt[ext] = new long[2]; byExt[ext][0]++; byExt[ext][1] += len; }
+            var types = byExt.OrderByDescending(k => k.Value[1]).Select(k => new { ext = k.Key, count = k.Value[0], size = Human(k.Value[1]) }).ToList();
+            return new { ok = true, total = files.Length, totalSize = Human(total), types = types, path = path };
+        }
+        static string NormalizeMaybeUncPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return path;
+            // תיקון תקלה נפוצה: ה-AI לפעמים "בולע" לוכסן הפוכה אחת מנתיב רשת (UNC) בגלל שגיאת escaping ב-JSON,
+            // והופך \\server\share ל-\server\share. אם הנתיב כמו שהוא לא קיים, וזה נראה בדיוק כמו התקלה הזו — ננסה לתקן.
+            if (path.Length > 1 && path[0] == '\\' && path[1] != '\\' && !Directory.Exists(path))
+            {
+                string fixedPath = "\\" + path;
+                if (Directory.Exists(fixedPath))
+                {
+                    Console.WriteLine("[אבחון] תוקן נתיב רשת חסר לוכסן: '" + path + "' -> '" + fixedPath + "'");
+                    return fixedPath;
+                }
+            }
+            return path;
+        }
+
+        static string ResolveSourceWithDateHint(string source, string dateHint)
+        {
+            source = NormalizeMaybeUncPath(source);
+            Console.WriteLine("[אבחון] ResolveSourceWithDateHint: source='" + source + "' dateHint='" + dateHint + "'");
+            if (string.IsNullOrWhiteSpace(dateHint)) return source;
+            string digits = new string(dateHint.Where(char.IsDigit).ToArray());
+            Console.WriteLine("[אבחון] ספרות שחולצו מה-dateHint: '" + digits + "'");
+            if (digits.Length == 0) return source;
+            if (Directory.Exists(source))
+            {
+                try
+                {
+                    Console.WriteLine("[אבחון] תת-תיקיות שנמצאו ב-" + source + ":");
+                    foreach (var sd in Directory.GetDirectories(source))
+                    {
+                        DateTime lw = DateTime.MinValue; try { lw = Directory.GetLastWriteTime(sd); } catch { }
+                        Console.WriteLine("[אבחון]   - " + Path.GetFileName(sd) + " | תאריך שינוי אחרון: " + lw.ToString("dd/MM/yyyy"));
+                    }
+                }
+                catch (Exception ex) { Console.WriteLine("[אבחון] שגיאה בסריקת תת-תיקיות: " + ex.Message); }
+                // אולי המקור עצמו כבר תואם (למשל שמו מכיל את התאריך) — נבדוק גם אם יש תת-תיקייה מתאימה בתוכו
+                var resolved = FindFolderByDate(source, digits);
+                Console.WriteLine("[אבחון] תוצאת FindFolderByDate: " + (resolved ?? "(לא נמצאה התאמה יחידה)"));
+                if (resolved != null) return resolved;
+                return source; // המקור קיים כמו שהוא — נשתמש בו כפי שהוא
+            }
+            Console.WriteLine("[אבחון] המקור '" + source + "' לא נגיש/לא קיים כפי שהוא.");
+            // המקור שניתן לא קיים כתיקייה בפני עצמה — ננסה לחפש תת-תיקייה מתאימה בתיקיית האב שלו
+            string parent = Path.GetDirectoryName(source);
+            if (!string.IsNullOrWhiteSpace(parent) && Directory.Exists(parent))
+            {
+                var resolved = FindFolderByDate(parent, digits);
+                if (resolved != null) return resolved;
+            }
+            return source;
+        }
+
+        static List<List<string>> ParseRows(Dictionary<string, object> data)
+        {
+            var result = new List<List<string>>();
+            try
+            {
+                if (data != null && data.ContainsKey("rows") && data["rows"] is object[] rowsArr)
+                {
+                    foreach (var r in rowsArr)
+                    {
+                        var rowList = new List<string>();
+                        if (r is object[] cellsArr) foreach (var c in cellsArr) rowList.Add(c == null ? "" : c.ToString());
+                        result.Add(rowList);
+                    }
+                }
+            }
+            catch { }
+            return result;
+        }
+
+        static ExcelReq BuildExcelReq(Dictionary<string, object> data)
+        {
+            bool bold = false; try { bold = data != null && data.ContainsKey("bold") && Convert.ToBoolean(data["bold"]); } catch { }
+            return new ExcelReq
+            {
+                path = Str(data, "path"),
+                action = Str(data, "action"),
+                cell = Str(data, "cell"),
+                value = Str(data, "value"),
+                row = Str(data, "row"),
+                column = Str(data, "column"),
+                range = Str(data, "range"),
+                maxLength = Str(data, "maxLength"),
+                targetLength = Str(data, "targetLength"),
+                color = Str(data, "color"),
+                width = Str(data, "width"),
+                sheet = Str(data, "sheet"),
+                op = Str(data, "op"),
+                order = Str(data, "order"),
+                bold = bold,
+                rows = ParseRows(data)
+            };
+        }
+
+        static IXLWorksheet GetOrCreateWorksheet(XLWorkbook wb, string sheetName)
+        {
+            if (!string.IsNullOrWhiteSpace(sheetName))
+            {
+                if (wb.Worksheets.Contains(sheetName)) return wb.Worksheet(sheetName);
+                return wb.Worksheets.Add(sheetName);
+            }
+            return wb.Worksheets.FirstOrDefault() ?? wb.Worksheets.Add("Sheet1");
+        }
+
+        static object ExcelPlan(ExcelReq req)
+        {
+            string path = req.path, action = req.action, column = req.column, maxLengthStr = req.maxLength;
+            var rows = req.rows;
+            if (string.IsNullOrWhiteSpace(path)) return new { ok = false, error = "חסר נתיב לקובץ" };
+            if (!IsAllowed(path)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
+            bool exists = false; try { exists = File.Exists(path); } catch { }
+            var needsExisting = new[] { "rtl", "setCell", "deleteRow", "deleteColumn", "truncateColumn", "format", "columnWidth", "freezeHeader", "addSheet", "compute", "sort", "findDuplicates", "columnStats", "inspect" };
+            if (needsExisting.Contains(action) && !exists)
+                return new { ok = false, error = "הקובץ לא קיים — צריך ליצור אותו קודם." };
+            int rowCount = rows != null ? rows.Count : 0;
+            var validActions = new[] { "append", "rtl", "setCell", "deleteRow", "deleteColumn", "truncateColumn", "format", "columnWidth", "freezeHeader", "addSheet", "compute", "sort", "findDuplicates", "columnStats", "inspect" };
+            string act = validActions.Contains(action) ? action : "create";
+
+            try
+            {
+                if (act == "truncateColumn")
+                {
+                    int maxLen; if (!int.TryParse(maxLengthStr, out maxLen) || maxLen < 1) return new { ok = false, error = "מספר תווים מקסימלי לא תקין." };
+                    int targetLen; if (!int.TryParse(req.targetLength, out targetLen) || targetLen < 1) targetLen = maxLen;
+                    int affected = 0;
+                    using (var wb = new XLWorkbook(path)) { var ws = GetOrCreateWorksheet(wb, req.sheet); foreach (var c in ws.Column(column).CellsUsed()) if (c.GetString().Length > maxLen) affected++; }
+                    return new { ok = true, action = act, path = path, column = column, maxLength = maxLen, targetLength = targetLen, affected = affected };
+                }
+                if (act == "format")
+                {
+                    if (string.IsNullOrWhiteSpace(req.range)) return new { ok = false, error = "לא צוין טווח." };
+                    return new { ok = true, action = act, path = path, range = req.range, bold = req.bold, color = req.color };
+                }
+                if (act == "columnWidth")
+                {
+                    double w; if (!double.TryParse(req.width, out w) || w <= 0) return new { ok = false, error = "רוחב לא תקין." };
+                    return new { ok = true, action = act, path = path, column = column, width = w };
+                }
+                if (act == "freezeHeader") return new { ok = true, action = act, path = path };
+                if (act == "addSheet")
+                {
+                    if (string.IsNullOrWhiteSpace(req.sheet)) return new { ok = false, error = "לא צוין שם גיליון." };
+                    bool sheetExists = false; using (var wb = new XLWorkbook(path)) sheetExists = wb.Worksheets.Contains(req.sheet);
+                    return new { ok = true, action = act, path = path, sheet = req.sheet, sheetExists = sheetExists };
+                }
+                if (act == "compute")
+                {
+                    string opv = (req.op ?? "sum").ToLowerInvariant();
+                    double result = 0; int countNum = 0;
+                    using (var wb = new XLWorkbook(path))
+                    {
+                        var ws = GetOrCreateWorksheet(wb, req.sheet);
+                        var vals = new List<double>();
+                        foreach (var c in ws.Column(column).CellsUsed()) { double dv; if (double.TryParse(c.GetString(), out dv)) vals.Add(dv); }
+                        countNum = vals.Count;
+                        if (opv == "sum") result = vals.Sum();
+                        else if (opv == "average") result = vals.Count > 0 ? vals.Average() : 0;
+                        else if (opv == "max") result = vals.Count > 0 ? vals.Max() : 0;
+                        else if (opv == "min") result = vals.Count > 0 ? vals.Min() : 0;
+                        else if (opv == "count") result = countNum;
+                    }
+                    return new { ok = true, action = act, path = path, column = column, op = opv, result = result, countNum = countNum };
+                }
+                if (act == "sort")
+                {
+                    return new { ok = true, action = act, path = path, column = column, order = (req.order == "desc" ? "desc" : "asc") };
+                }
+                if (act == "findDuplicates")
+                {
+                    var counts = new Dictionary<string, int>();
+                    using (var wb = new XLWorkbook(path))
+                    {
+                        var ws = GetOrCreateWorksheet(wb, req.sheet);
+                        foreach (var c in ws.Column(column).CellsUsed())
+                        {
+                            string s = c.GetString();
+                            if (string.IsNullOrWhiteSpace(s)) continue;
+                            if (!counts.ContainsKey(s)) counts[s] = 0;
+                            counts[s]++;
+                        }
+                    }
+                    var dups = counts.Where(kv => kv.Value > 1).Select(kv => new { value = kv.Key, count = kv.Value }).ToList();
+                    return new { ok = true, action = act, path = path, column = column, duplicates = dups };
+                }
+                if (act == "columnStats")
+                {
+                    var stats = new List<object>();
+                    using (var wb = new XLWorkbook(path))
+                    {
+                        var ws = GetOrCreateWorksheet(wb, req.sheet);
+                        var used = ws.RangeUsed();
+                        if (used != null)
+                        {
+                            int firstCol = used.FirstColumn().ColumnNumber();
+                            int lastCol = used.LastColumn().ColumnNumber();
+                            for (int c = firstCol; c <= lastCol; c++)
+                            {
+                                long total = 0; int maxLen = 0;
+                                foreach (var cellUsed in ws.Column(c).CellsUsed())
+                                {
+                                    int len = cellUsed.GetString().Length;
+                                    total += len;
+                                    if (len > maxLen) maxLen = len;
+                                }
+                                string colLetter = XLHelper.GetColumnLetterFromNumber(c);
+                                stats.Add(new { column = colLetter, totalChars = total, maxCellChars = maxLen });
+                            }
+                        }
+                    }
+                    return new { ok = true, action = act, path = path, stats = stats };
+                }
+                if (act == "inspect")
+                {
+                    var sheetsInfo = new List<object>();
+                    using (var wb = new XLWorkbook(path))
+                    {
+                        foreach (var ws in wb.Worksheets)
+                        {
+                            var used = ws.RangeUsed();
+                            int sheetRowCount = 0, sheetColCount = 0;
+                            var headers = new List<string>();
+                            var columns = new List<object>();
+                            var sampleRows = new List<List<string>>();
+                            if (used != null)
+                            {
+                                sheetRowCount = used.RowCount();
+                                sheetColCount = used.ColumnCount();
+                                int firstCol = used.FirstColumn().ColumnNumber();
+                                int lastCol = used.LastColumn().ColumnNumber();
+                                int firstRow = used.FirstRow().RowNumber();
+                                int lastRow = used.LastRow().RowNumber();
+                                for (int c = firstCol; c <= lastCol; c++) headers.Add(ws.Cell(firstRow, c).GetString());
+
+                                for (int c = firstCol; c <= lastCol; c++)
+                                {
+                                    var vals = new List<string>();
+                                    for (int rr = firstRow + 1; rr <= lastRow; rr++) vals.Add(ws.Cell(rr, c).GetString());
+                                    var nonEmpty = vals.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+                                    int emptyCount = vals.Count - nonEmpty.Count;
+                                    int uniqueCount = nonEmpty.Distinct().Count();
+                                    int duplicateCount = nonEmpty.Count - uniqueCount;
+                                    int minLen = nonEmpty.Count > 0 ? nonEmpty.Min(v => v.Length) : 0;
+                                    int maxLen = nonEmpty.Count > 0 ? nonEmpty.Max(v => v.Length) : 0;
+                                    double avgLen = nonEmpty.Count > 0 ? nonEmpty.Average(v => v.Length) : 0;
+                                    var numericVals = new List<double>();
+                                    foreach (var v in nonEmpty) { double dv; if (double.TryParse(v, out dv)) numericVals.Add(dv); }
+                                    bool isNumeric = nonEmpty.Count > 0 && numericVals.Count == nonEmpty.Count;
+                                    string colLetter = XLHelper.GetColumnLetterFromNumber(c);
+                                    columns.Add(new
+                                    {
+                                        column = colLetter,
+                                        header = headers[c - firstCol],
+                                        guessedType = isNumeric ? "numeric" : "text",
+                                        emptyCount = emptyCount,
+                                        uniqueCount = uniqueCount,
+                                        duplicateCount = duplicateCount,
+                                        minLength = minLen,
+                                        maxLength = maxLen,
+                                        avgLength = Math.Round(avgLen, 1),
+                                        sum = isNumeric ? (double?)numericVals.Sum() : null,
+                                        average = (isNumeric && numericVals.Count > 0) ? (double?)Math.Round(numericVals.Average(), 2) : null
+                                    });
+                                }
