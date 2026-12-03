@@ -1,150 +1,288 @@
-b.appendChild(box);
-var btns=document.createElement('div');btns.className='cbtns';
-var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
-var no=document.createElement('button');no.className='no';no.textContent='ביטול';
-go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
-try{var r=await fetch('/api/fs/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
-var msgs={mkdir:'✓ נוצרה תיקייה',rename:'✓ שונה שם',delete:'✓ הועבר לפח',open:'✓ התוכנה נפתחה',scheduleOpen:'✓ תוזמן בהצלחה'};
-btns.textContent=j.ok?(msgs[intent.op]||'✓ בוצע'):('⚠️ '+j.error);
-}catch(e){btns.textContent='שגיאה: '+e.message;}};
-no.onclick=function(){btns.textContent='בוטל.';};
-btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
-
-async function showFileConfirm(d,intent){var b=d.querySelector('.bubble');
-var plan;try{var r=await fetch('/api/fs/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});plan=await r.json();}catch(e){b.textContent='שגיאה: '+e.message;return;}
-if(!plan.ok){b.textContent='⚠️ '+plan.error;return;}
-var opText=plan.op==='move'?'להעביר (מוחק מהמקור)':'להעתיק';
-b.textContent='';
-var box=document.createElement('div');box.className='confirm';
-box.textContent='הבנתי שאתה רוצה '+opText+' '+plan.count+' קבצים ('+plan.size+'):';
-var l1=document.createElement('div');l1.textContent='מ: '+plan.source;
-var l2=document.createElement('div');l2.textContent='אל: '+plan.dest+(plan.destExists?'':' (ייווצר)');
-box.appendChild(l1);box.appendChild(l2);
-if(plan.sample&&plan.sample.length){var s=document.createElement('div');s.style.fontSize='12px';s.style.color='#8b93a4';s.style.marginTop='6px';s.textContent='דוגמאות: '+plan.sample.join(', ')+(plan.count>20?' ...':'');box.appendChild(s);}
-b.appendChild(box);
-if(plan.count>0){var btns=document.createElement('div');btns.className='cbtns';
-var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
-var no=document.createElement('button');no.className='no';no.textContent='ביטול';
-go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
-var progEl=document.createElement('div');progEl.style.marginTop='8px';progEl.style.fontSize='12.5px';progEl.style.color='#c8a45e';progEl.textContent='מתחיל...';
-var bar=document.createElement('div');bar.style.height='6px';bar.style.background='#262c39';bar.style.borderRadius='4px';bar.style.marginTop='4px';bar.style.overflow='hidden';
-var fill=document.createElement('div');fill.style.height='100%';fill.style.width='0%';fill.style.background='#c8a45e';fill.style.transition='width .3s';bar.appendChild(fill);
-b.appendChild(progEl);b.appendChild(bar);
-var poll=setInterval(async function(){try{var pr=await fetch('/api/fs/progress');var pj=await pr.json();
-if(pj&&pj.total>0){var pct=Math.round((pj.done/pj.total)*100);fill.style.width=pct+'%';progEl.textContent='מעתיק: '+pj.done+'/'+pj.total+' ('+pct+'%)'+(pj.currentFile?' · '+pj.currentFile:'');}
-}catch(e){}},600);
-try{var r=await fetch('/api/fs/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
-clearInterval(poll);progEl.remove();bar.remove();
-btns.textContent=j.ok?('✓ בוצע: '+j.done+' · דולגו: '+j.skipped+' · מתוך '+j.total):('⚠️ '+j.error);
-}catch(e){clearInterval(poll);progEl.remove();bar.remove();btns.textContent='שגיאה: '+e.message;}};
-no.onclick=function(){btns.textContent='בוטל.';};
-btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
-else{var nf=document.createElement('div');nf.style.color='#8b93a4';nf.style.marginTop='6px';nf.textContent='לא נמצאו קבצים.';b.appendChild(nf);}}
-
-async function showSendConfirm(d,intent){var b=d.querySelector('.bubble');b.textContent='';
-var box=document.createElement('div');box.className='confirm';
-box.textContent='הבנתי שאתה רוצה לשלוח מייל:';
-var l1=document.createElement('div');l1.style.marginTop='6px';l1.innerHTML='<b>אל:</b> '+(esc(intent.to)||'<span style=color:#e08a8a>לא צוין נמען — ערוך למטה</span>');
-var l2=document.createElement('div');l2.style.marginTop='4px';l2.innerHTML='<b>נושא:</b> '+(esc(intent.subject)||'(ללא נושא)');
-var l3=document.createElement('div');l3.style.marginTop='4px';l3.innerHTML='<b>תוכן:</b>';
-var bodyBox=document.createElement('textarea');bodyBox.value=intent.body||'';bodyBox.rows=5;bodyBox.style.width='100%';bodyBox.style.marginTop='4px';bodyBox.style.background='#0d0f14';bodyBox.style.color='#e7ecf3';bodyBox.style.border='1px solid #2b3340';bodyBox.style.borderRadius='8px';bodyBox.style.padding='8px';bodyBox.style.fontFamily='inherit';
-var toBox=document.createElement('input');toBox.value=intent.to||'';toBox.placeholder='כתובת נמען';toBox.style.width='100%';toBox.style.marginTop='4px';toBox.style.background='#0d0f14';toBox.style.color='#e7ecf3';toBox.style.border='1px solid #2b3340';toBox.style.borderRadius='8px';toBox.style.padding='8px';toBox.style.fontFamily='inherit';toBox.style.direction='ltr';
-box.appendChild(l1);box.appendChild(toBox);box.appendChild(l2);box.appendChild(l3);box.appendChild(bodyBox);
-b.appendChild(box);
-var btns=document.createElement('div');btns.className='cbtns';
-var go=document.createElement('button');go.className='go';go.textContent='✉️ שלח';
-var no=document.createElement('button');no.className='no';no.textContent='ביטול';
-go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='שולח...';
-try{var r=await fetch('/api/mail/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:toBox.value,subject:intent.subject,body:bodyBox.value})});var j=await r.json();
-btns.textContent=j.ok?'✓ נשלח בהצלחה':('⚠️ '+j.error);
-}catch(e){btns.textContent='שגיאה: '+e.message;}};
-no.onclick=function(){btns.textContent='בוטל.';};
-btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
-
-async function showSqlJob(d,intent){var b=d.querySelector('.bubble');
-if(intent.action==='list'){b.textContent='בודק JOBs שנכשלו...';
-try{var r=await fetch('/api/sql/failed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dateFilter:intent.dateFilter})});var j=await r.json();
+async function showExcelRead(d,intent){var b=d.querySelector('.bubble');b.textContent='קורא מהקובץ...';
+try{var r=await fetch('/api/excel/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
 if(!j.ok){b.textContent='⚠️ '+j.error;return;}
-if(!j.jobs||!j.jobs.length){b.textContent='לא נמצאו JOBs שנכשלו.';return;}
-b.textContent='JOBs שנכשלו ('+j.jobs.length+'):';
-j.jobs.forEach(function(jb){
-var el=document.createElement('div');el.className='mail';
-var h=document.createElement('div');h.className='mh';h.textContent=jb.name;
-var meta=document.createElement('div');meta.className='mm';meta.textContent=jb.date+' · '+jb.time;
-var pv=document.createElement('div');pv.className='mp';pv.textContent=jb.message;
-el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
-}catch(e){b.textContent='שגיאה: '+e.message;}return;}
-if(intent.action==='run'){
-if(!intent.jobName){b.textContent='לא זוהה שם JOB. נסה לציין את השם המדויק.';return;}
+if(!j.rows||!j.rows.length){b.textContent='הקובץ ריק, לא נמצא תוכן.';return;}
 b.textContent='';
-var box=document.createElement('div');box.className='confirm';
-box.innerHTML='הבנתי שאתה רוצה להריץ מחדש את ה-JOB: <b>'+esc(intent.jobName)+'</b>';
-b.appendChild(box);
-var btns=document.createElement('div');btns.className='cbtns';
-var go=document.createElement('button');go.className='go';go.textContent='▶ הרץ';
-var no=document.createElement('button');no.className='no';no.textContent='ביטול';
-go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מריץ...';
-try{var r=await fetch('/api/sql/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobName:intent.jobName})});var j=await r.json();
-btns.textContent=j.ok?'✓ ה-JOB הופעל':('⚠️ '+j.error);
-}catch(e){btns.textContent='שגיאה: '+e.message;}};
-no.onclick=function(){btns.textContent='בוטל.';};
-btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}}
+var head=document.createElement('div');head.style.marginBottom='6px';head.textContent=j.path;b.appendChild(head);
+if(typeof j.charCount==='number'){var cc=document.createElement('div');cc.style.fontWeight='600';cc.style.marginBottom='6px';cc.textContent='מספר תווים: '+j.charCount;b.appendChild(cc);}
+var tb=document.createElement('table');tb.className='tbl';
+j.rows.forEach(function(row){var tr=tb.insertRow();row.forEach(function(cellVal){var td=tr.insertCell();td.textContent=cellVal;});});
+b.appendChild(tb);
+}catch(e){b.textContent='שגיאה: '+e.message;}}
 
-async function showSqlJobHistory(d,intent,question){var b=d.querySelector('.bubble');b.textContent='בודק היסטוריה ומנתח...';
-try{var body=Object.assign({},intent,{question:question});
-var r=await fetch('/api/sql/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});var j=await r.json();
+async function showExcelQuery(d,intent){var b=d.querySelector('.bubble');b.textContent='מחשב...';
+try{var r=await fetch('/api/excel/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
 if(!j.ok){b.textContent='⚠️ '+j.error;return;}
 b.textContent='';
-var ans=document.createElement('div');ans.style.marginBottom='10px';render(ans,j.analysis);b.appendChild(ans);
-if(j.records&&j.records.length){
-var srcEl=document.createElement('div');srcEl.style.fontSize='12px';srcEl.style.color='#8b93a4';srcEl.style.marginBottom='6px';srcEl.textContent='מבוסס על '+j.count+' רשומות (מוצגות '+j.records.length+'):';b.appendChild(srcEl);
-j.records.forEach(function(rec){
-var el=document.createElement('div');el.className='mail';
-var h=document.createElement('div');h.className='mh';h.textContent=rec.jobName+' · '+rec.status;
-var meta=document.createElement('div');meta.className='mm';meta.textContent=rec.runDate+' '+rec.startTime+' · משך '+rec.duration+(rec.stepName?(' · שלב: '+rec.stepName):'');
-var pv=document.createElement('div');pv.className='mp';pv.textContent=rec.message;
-el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
+if(intent.action==='compute'){
+var opNames={sum:'סכום',average:'ממוצע',count:'ספירה',max:'מקסימום',min:'מינימום'};
+var line=document.createElement('div');line.innerHTML=(opNames[j.op]||j.op)+' של עמודה '+esc(j.column)+': <b>'+esc(j.result)+'</b> (מתוך '+esc(j.countNum)+' ערכים מספריים)';b.appendChild(line);
+}else if(intent.action==='columnStats'){
+if(!j.stats||!j.stats.length){b.textContent='לא נמצאו נתונים בגיליון.';return;}
+var sorted=j.stats.slice().sort(function(a,b2){return b2.totalChars-a.totalChars;});
+var head=document.createElement('div');head.style.marginBottom='6px';head.innerHTML='העמודה עם הכי הרבה תווים בסה\u05f4כ: <b>'+esc(sorted[0].column)+'</b> ('+esc(sorted[0].totalChars)+' תווים סה\u05f4כ)';b.appendChild(head);
+var tb=document.createElement('table');tb.className='tbl';var hr=tb.insertRow();['עמודה','סה\u05f4כ תווים','תא הכי ארוך'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+sorted.forEach(function(st){var row=tb.insertRow();[st.column,String(st.totalChars),String(st.maxCellChars)].forEach(function(v){var td=row.insertCell();td.textContent=v;});});
+b.appendChild(tb);
+}else{
+if(!j.duplicates||!j.duplicates.length){b.textContent='לא נמצאו כפילויות בעמודה '+j.column+'.';return;}
+var head2=document.createElement('div');head2.style.marginBottom='6px';head2.textContent='נמצאו '+j.duplicates.length+' ערכים כפולים בעמודה '+j.column+':';b.appendChild(head2);
+var tb2=document.createElement('table');tb2.className='tbl';var hr2=tb2.insertRow();['ערך','כמות'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr2.appendChild(th);});
+j.duplicates.forEach(function(du){var row=tb2.insertRow();[du.value,String(du.count)].forEach(function(v){var td=row.insertCell();td.textContent=v;});});
+b.appendChild(tb2);
 }
 }catch(e){b.textContent='שגיאה: '+e.message;}}
 
-async function showExcelConfirm(d,intent){var b=d.querySelector('.bubble');
-var plan;try{var r=await fetch('/api/excel/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});plan=await r.json();}catch(e){b.textContent='שגיאה: '+e.message;return;}
-if(!plan.ok){b.textContent='⚠️ '+plan.error;return;}
+async function showExcelInspect(d,intent){var b=d.querySelector('.bubble');b.textContent='מנתח את הקובץ...';
+try{var r=await fetch('/api/excel/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
 b.textContent='';
-var box=document.createElement('div');box.className='confirm';
-if(plan.action==='create'){
-box.innerHTML='הבנתי שאתה רוצה ליצור קובץ אקסל ריק:<br>'+esc(plan.path)+(plan.exists?'<br><span style=color:#e08a8a>שים לב: קובץ בשם הזה כבר קיים ויוחלף!</span>':'');
-}else if(plan.action==='rtl'){
-box.innerHTML='הבנתי שאתה רוצה לשנות את הקובץ הקיים לכיוון ימין-לשמאל (RTL):<br>'+esc(plan.path);
-}else if(plan.action==='setCell'){
-box.innerHTML='הבנתי שאתה רוצה לשנות את תא '+esc(plan.cell)+' לערך: <b>'+esc(plan.value)+'</b><br>בקובץ: '+esc(plan.path);
-}else if(plan.action==='deleteRow'){
-box.innerHTML='הבנתי שאתה רוצה למחוק את שורה '+esc(plan.row)+'<br>מהקובץ: '+esc(plan.path);
-}else if(plan.action==='deleteColumn'){
-box.innerHTML='הבנתי שאתה רוצה למחוק את עמודה '+esc(plan.column)+'<br>מהקובץ: '+esc(plan.path);
-}else if(plan.action==='truncateColumn'){
-box.innerHTML='הבנתי שאתה רוצה: כל תא בעמודה '+esc(plan.column)+' עם '+esc(plan.maxLength)+' תווים ומעלה, יקוצר ל-'+esc(plan.targetLength)+' תווים.<br>'+esc(plan.affected)+' תאים יושפעו.<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='format'){
-box.innerHTML='הבנתי שאתה רוצה לעצב את הטווח '+esc(plan.range)+(plan.bold?' (הדגשה)':'')+(esc(plan.color)?(' (צבע #'+esc(plan.color)+')'):'')+'<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='columnWidth'){ 
-box.innerHTML='הבנתי שאתה רוצה לשנות את רוחב עמודה '+esc(plan.column)+' ל-'+esc(plan.width)+'<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='freezeHeader'){
-box.innerHTML='הבנתי שאתה רוצה להקפיא את שורת הכותרת (שורה 1)<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='addSheet'){
-box.innerHTML='הבנתי שאתה רוצה להוסיף גיליון חדש בשם ""'+esc(plan.sheet)+'""'+(plan.sheetExists?'<br><span style=color:#e08a8a>שים לב: כבר קיים גיליון בשם הזה!</span>':'')+'<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='sort'){
-box.innerHTML='הבנתי שאתה רוצה למיין את הנתונים לפי עמודה '+esc(plan.column)+' ('+(plan.order==='desc'?'יורד':'עולה')+')<br>קובץ: '+esc(plan.path);
-}else{
-box.innerHTML='הבנתי שאתה רוצה להוסיף '+esc(plan.rowCount)+' שורות לקובץ אקסל:<br>'+esc(plan.path)+(plan.exists?' (קובץ קיים — יתווסף לסוף)':' (קובץ חדש ייווצר)');
-}
-b.appendChild(box);
-var btns=document.createElement('div');btns.className='cbtns';
-var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
-var no=document.createElement('button');no.className='no';no.textContent='ביטול';
-go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
-try{var r=await fetch('/api/excel/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
-var successMsg={create:'✓ נוצר קובץ ריק',rtl:'✓ שונה כיוון ל-RTL',setCell:'✓ תא עודכן',deleteRow:'✓ השורה נמחקה',deleteColumn:'✓ העמודה נמחקה',truncateColumn:'✓ קוצרו '+(j.changed||0)+' תאים',format:'✓ הטווח עוצב',columnWidth:'✓ רוחב העמודה שונה',freezeHeader:'✓ שורת הכותרת הוקפאה',addSheet:'✓ הגיליון נוסף',sort:'✓ הנתונים מוינו'}[j.action]||('✓ נוספו '+j.rowsAdded+' שורות');
-btns.textContent=j.ok?successMsg:('⚠️ '+j.error);
-}catch(e){btns.textContent='שגיאה: '+e.message;}};
-no.onclick=function(){btns.textContent='בוטל.';};
-btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
+if(!j.sheets||!j.sheets.length){b.textContent='לא נמצא תוכן בקובץ.';return;}
+j.sheets.forEach(function(sh){
+var head=document.createElement('div');head.style.fontWeight='600';head.style.marginTop='10px';head.textContent='גיליון: '+sh.sheet+' ('+sh.rowCount+' שורות, '+sh.colCount+' עמודות)';b.appendChild(head);
+if(sh.columns&&sh.columns.length){
+var tb=document.createElement('table');tb.className='tbl';var hr=tb.insertRow();
+['עמודה','כותרת','סוג','ריקים','ייחודיים','כפולים','אורך טקסט','סכום/ממוצע'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+sh.columns.forEach(function(c){var row=tb.insertRow();
+var lenRange=c.minLength+'-'+c.maxLength+' (ממוצע '+c.avgLength+')';
+var numSummary=(c.sum!==null&&c.sum!==undefined)?('סכום '+c.sum+', ממוצע '+c.average):'-';
+[c.column,c.header,c.guessedType,String(c.emptyCount),String(c.uniqueCount),String(c.duplicateCount),lenRange,numSummary].forEach(function(v){var td=row.insertCell();td.textContent=v;});
+});
+b.appendChild(tb);}
+if(sh.sampleRows&&sh.sampleRows.length){
+var sampleHead=document.createElement('div');sampleHead.style.fontSize='12px';sampleHead.style.color='#8b93a4';sampleHead.style.marginTop='6px';sampleHead.textContent='דוגמה מהנתונים:';b.appendChild(sampleHead);
+var tb2=document.createElement('table');tb2.className='tbl';
+sh.sampleRows.forEach(function(row){var tr=tb2.insertRow();row.forEach(function(v){var td=tr.insertCell();td.textContent=v;});});
+b.appendChild(tb2);}
+});
+}catch(e){b.textContent='שגיאה: '+e.message;}}
+
+fi.addEventListener('change',function(){handle(fi.files);fi.value='';});
+var dc=0;window.addEventListener('dragenter',function(e){e.preventDefault();dc++;drop.classList.add('show');});
+window.addEventListener('dragover',function(e){e.preventDefault();});window.addEventListener('dragleave',function(e){e.preventDefault();dc--;if(dc<=0)drop.classList.remove('show');});
+window.addEventListener('drop',function(e){e.preventDefault();dc=0;drop.classList.remove('show');if(e.dataTransfer.files.length)handle(e.dataTransfer.files);});
+function b64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result.split(',')[1]);};r.onerror=function(){rej(new Error('קריאה נכשלה'));};r.readAsDataURL(file);});}
+async function handle(files){for(var i=0;i<files.length;i++){var f=files[i];var d=add('מערכת','מעלה: '+f.name+' ...','sys');
+try{var data=await b64(f);var r=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:f.name,data:data})});var j=await r.json();
+if(j.ok){d.querySelector('.bubble').textContent='נוסף: '+f.name+' ('+j.added+' קטעים) ✓';stats();}else{d.querySelector('.bubble').textContent='שגיאה: '+(j.error||'נכשל');}}catch(e){d.querySelector('.bubble').textContent='שגיאה: '+e.message;}}}
+
+function openFs(){document.getElementById('fsmodal').style.display='flex';}
+function closeFs(){document.getElementById('fsmodal').style.display='none';}
+async function fsAnalyze(){var p=document.getElementById('fsSource').value.trim();var rec=document.getElementById('fsRec').checked;var out=document.getElementById('fsout');out.textContent='מנתח...';
+try{var r=await fetch('/api/fs/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p,recursive:rec})});var j=await r.json();if(!j.ok){out.textContent='⚠️ '+j.error;return;}
+out.textContent='';var head=document.createElement('div');head.innerHTML='<b>סה\u05f4כ '+esc(j.total)+' · '+esc(j.totalSize)+'</b>';out.appendChild(head);
+if(j.types.length){var tb=document.createElement('table');tb.className='tbl';var hr=tb.insertRow();['סוג','כמות','גודל'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+j.types.forEach(function(t){var row=tb.insertRow();[t.ext,String(t.count),t.size].forEach(function(v){var td=row.insertCell();td.textContent=v;});});out.appendChild(tb);}
+}catch(e){out.textContent='שגיאה: '+e.message;}}
+var fsPlanData=null;
+async function fsPlanBtn(){var s=document.getElementById('fsMoveSrc').value.trim();var d=document.getElementById('fsDest').value.trim();var pat=document.getElementById('fsPattern').value.trim()||'*';var op=document.querySelector('input[name=fsop]:checked').value;var out=document.getElementById('fsout2');out.textContent='בודק...';
+try{var r=await fetch('/api/fs/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:s,dest:d,pattern:pat,op:op})});var j=await r.json();if(!j.ok){out.textContent='⚠️ '+j.error;return;}
+fsPlanData={source:s,dest:d,pattern:pat,op:op};out.textContent='';
+var box=document.createElement('div');box.className='fsline';box.textContent=(j.op==='move'?'העברה':'העתקה')+' של '+j.count+' קבצים ('+j.size+')';
+var l1=document.createElement('div');l1.textContent='מ: '+j.source;var l2=document.createElement('div');l2.textContent='אל: '+j.dest;box.appendChild(l1);box.appendChild(l2);out.appendChild(box);
+if(j.count>0){var go=document.createElement('button');go.className='btn on';go.style.marginTop='10px';go.textContent='▶ בצע '+j.count;go.onclick=fsExec;out.appendChild(go);}
+}catch(e){out.textContent='שגיאה: '+e.message;}}
+async function fsExec(){if(!fsPlanData)return;var out=document.getElementById('fsout2');out.textContent='מבצע...';
+try{var r=await fetch('/api/fs/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fsPlanData)});var j=await r.json();
+out.textContent=j.ok?('✓ בוצע: '+j.done+' · דולגו: '+j.skipped):('⚠️ '+j.error);fsPlanData=null;}catch(e){out.textContent='שגיאה: '+e.message;}}
+</script></body></html>";
+
+        static void Main(string[] args)
+        {
+            try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            http.Timeout = TimeSpan.FromSeconds(60);
+            try { System.Threading.ThreadPool.SetMinThreads(32, 32); } catch { }
+            ToolRegistry.Register(new SqlJobHistoryTool());
+            ToolRegistry.Register(new ExcelInspectTool());
+            Console.WriteLine("🧰 Agent Tool Registry: " + ToolRegistry.All().Count + " כלים רשומים (" + string.Join(", ", ToolRegistry.All().Select(t => t.Name)) + ").");
+
+            LoadDotEnv();
+            ExternalApproved = Enabled("GEMINI_EXTERNAL_APPROVED");
+            InternalContextApproved = ExternalApproved && Enabled("GEMINI_SEND_INTERNAL_CONTEXT");
+            VisionApproved = InternalContextApproved && Enabled("GEMINI_VISION_APPROVED");
+            BackgroundApproved = Enabled("MADRICH_BACKGROUND_APPROVED") && Enabled("MADRICH_ENABLE_WRITES");
+            Console.WriteLine("Gemini external approved: " + ExternalApproved + "; internal context: " + InternalContextApproved);
+
+            ApiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+            var em = Environment.GetEnvironmentVariable("EMBED_MODEL"); if (!string.IsNullOrWhiteSpace(em)) EmbedModel = em;
+            var cm = Environment.GetEnvironmentVariable("CHAT_MODEL"); if (!string.IsNullOrWhiteSpace(cm)) ChatModel = cm;
+            {
+                var codes = new StringBuilder();
+                foreach (char ch in ChatModel) codes.Append(((int)ch).ToString("X4") + " ");
+                Console.WriteLine("[אבחון] CHAT_MODEL בפועל: '" + ChatModel + "' (אורך: " + ChatModel.Length + ")");
+                Console.WriteLine("[אבחון] קודי התווים: " + codes.ToString());
+            }
+            var ad = Environment.GetEnvironmentVariable("ALLOWED_DIRS");
+            if (!string.IsNullOrWhiteSpace(ad)) AllowedDirs = ad.Split(';').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            SqlServer = Environment.GetEnvironmentVariable("SQL_SERVER");
+            var ajj = Environment.GetEnvironmentVariable("AUTO_JOB_ALLOWED_JOBS");
+            if (!string.IsNullOrWhiteSpace(ajj)) AutoJobAllowedJobs = ajj.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            var ajs = Environment.GetEnvironmentVariable("AUTO_JOB_ALLOWED_SENDERS");
+            if (!string.IsNullOrWhiteSpace(ajs)) AutoJobAllowedSenders = ajs.Split(',').Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToArray();
+            var ajp = Environment.GetEnvironmentVariable("AUTO_JOB_POLL_MINUTES");
+            if (!string.IsNullOrWhiteSpace(ajp)) { int ajpv; if (int.TryParse(ajp, out ajpv) && ajpv > 0) AutoJobPollMinutes = ajpv; }
+            var sfd = Environment.GetEnvironmentVariable("SMS_FILES_DIR");
+            if (!string.IsNullOrWhiteSpace(sfd)) SmsFilesDirs = sfd.Split(';').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
+            var sfs = Environment.GetEnvironmentVariable("SMS_FILES_ALLOWED_SENDERS");
+            if (!string.IsNullOrWhiteSpace(sfs)) SmsFilesAllowedSenders = sfs.Split(',').Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToArray();
+
+            Directory.CreateDirectory(GuidesDir); Directory.CreateDirectory(DataDir); Directory.CreateDirectory(TrashDir);
+            EmailLearningEnabled = false; // Unreviewed mail learning disabled in v2.
+            if (File.Exists(LearnedEmailTopicsPath)) { try { foreach (var line in File.ReadAllLines(LearnedEmailTopicsPath)) { var t = line.Trim(); if (t.Length > 0) ProcessedEmailTopics.Add(t); } } catch { } }
+            Console.WriteLine("מודל: " + ChatModel);
+            Console.WriteLine("תיקיות מותרות: " + (AllowedDirs.Length == 0 ? "(אין גישה לקבצים עד להגדרה)" : string.Join(" ; ", AllowedDirs)));
+            Console.WriteLine();
+
+            if (ExternalApproved && string.IsNullOrWhiteSpace(ApiKey)) Console.WriteLine("Gemini key missing; local mode remains available.");
+            LoadApprovedMemory();
+
+            if (File.Exists(IndexPath)) { try { index = js.Deserialize<List<Chunk>>(File.ReadAllText(IndexPath, Encoding.UTF8)) ?? new List<Chunk>(); } catch { Console.WriteLine("Index unreadable; existing file preserved. Rebuild from guides after backing up."); index = new List<Chunk>(); } Console.WriteLine("נטענו " + index.Count + " קטעים."); }
+            else { Console.WriteLine("בונה אינדקס טקסט מקומי..."); bool previousVision = VisionApproved; VisionApproved = false; try { index = Ingest().GetAwaiter().GetResult(); } catch (Exception e) { Console.WriteLine("שגיאה: " + e.Message); } finally { VisionApproved = previousVision; } }
+
+            HttpListener listener = new HttpListener();
+            try
+            {
+                listener.Prefixes.Add("http://localhost:5005/"); listener.Start();
+                Console.WriteLine("\n🌐 השרת עלה!  http://localhost:5005/"); OpenInChrome("http://localhost:5005/");
+            }
+            catch (Exception ex) { Console.WriteLine("❌ כשל: " + ex.Message); Console.ReadLine(); return; }
+
+            if (BackgroundApproved && InternalContextApproved && AutoJobAllowedJobs.Length > 0 && AutoJobAllowedSenders.Length > 0)
+            {
+                Console.WriteLine("👂 מאזין אוטומטי למיילים פעיל. JOBs מותרים: " + string.Join(",", AutoJobAllowedJobs) + " | שולחים מותרים: " + string.Join(",", AutoJobAllowedSenders) + " | בדיקה כל " + AutoJobPollMinutes + " דק'.");
+                Task.Run(() => AutoJobListenerLoop());
+            }
+            else { Console.WriteLine("ℹ️ מאזין אוטומטי למיילים כבוי (חסר AUTO_JOB_ALLOWED_JOBS ו/או AUTO_JOB_ALLOWED_SENDERS ב-.env)."); }
+
+            if (BackgroundApproved && InternalContextApproved && SmsFilesDirs.Length > 0 && SmsFilesAllowedSenders.Length > 0)
+            {
+                Console.WriteLine("📎 מאזין שליחת קבצי הצטרפויות SMS פעיל. תיקיות: " + string.Join(" ; ", SmsFilesDirs) + " | שולחים מותרים: " + string.Join(",", SmsFilesAllowedSenders));
+                Task.Run(() => SmsFilesListenerLoop());
+            }
+            else { Console.WriteLine("ℹ️ מאזין קבצי SMS כבוי (חסר SMS_FILES_DIR ו/או SMS_FILES_ALLOWED_SENDERS ב-.env)."); }
+
+            if (EmailLearningEnabled)
+            {
+                Console.WriteLine("🧠📧 למידה אוטומטית ממיילי תמיכה בתיבה הנכנסת פעילה.");
+                Task.Run(() => EmailLearningLoop());
+            }
+            else { Console.WriteLine("ℹ️ למידה אוטומטית ממיילים כבויה (EMAIL_LEARNING_ENABLED לא מוגדר ל-true ב-.env)."); }
+
+            Console.WriteLine("⏰ תזמון פעולות עתידיות פעיל (רק בזיכרון — לא שורד הפעלה מחדש של התוכנה).");
+            Task.Run(() => ScheduledTasksLoop());
+
+            Task.Run(async () =>
+            {
+                while (listener.IsListening)
+                {
+                    try
+                    {
+                        var context = await listener.GetContextAsync();
+                        var request = context.Request; var response = context.Response;
+                        // Local same-origin only; reject cross-origin mutations.
+                        if (request.HttpMethod == "OPTIONS") { response.StatusCode = 403; response.Close(); continue; }
+                        if (request.HttpMethod == "POST")
+                        {
+                            var origin = request.Headers["Origin"];
+                            if ((!string.IsNullOrEmpty(origin) && origin != "http://localhost:5005") ||
+                                !(request.ContentType ?? "").StartsWith("application/json", StringComparison.OrdinalIgnoreCase))
+                            { WriteJson(response, new { error = "בקשה לא מורשית" }, 403); continue; }
+                        }
+                        string path = request.Url.AbsolutePath;
+                        if (request.HttpMethod == "POST" && !Enabled("MADRICH_ENABLE_WRITES") &&
+                            new[] { "/api/fs/execute", "/api/excel/execute", "/api/sql/run", "/api/mail/send" }.Contains(path))
+                        { WriteJson(response, new { ok = false, error = "פעולות שינוי כבויות. נדרש אישור ארגוני והגדרה MADRICH_ENABLE_WRITES." }, 403); continue; }
+
+                        if (path == "/api/chat" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request); string qtext = (Str(data, "question") ?? "").Trim();
+                            var history = ParseHistory(data);
+                            if (qtext.Length == 0 || qtext.Length > 12000) { WriteJson(response, new { error = "שאלה ריקה או ארוכה מדי" }, 400); continue; }
+                            try { WriteJson(response, await AnswerV2(qtext, history)); }
+                            catch (Exception ex) { WriteJson(response, new { error = Friendly(ex.Message) }); }
+                        }
+                        else if (path == "/api/intent" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request);
+                            try { WriteJson(response, await DetectIntent(Str(data, "message"), ParseHistory(data))); }
+                            catch (Exception ex) { WriteJson(response, new { error = Friendly(ex.Message) }); }
+                        }
+                        else if (path == "/api/agent" && request.HttpMethod == "POST")
+                        { WriteJson(response, new { handled = false }); } // compatibility; no second classifier
+                        else if (path == "/api/status")
+                        { WriteJson(response, new { externalApproved = ExternalApproved, internalContextApproved = InternalContextApproved, apiCalls = ApiCallCount, apiStopped = ApiStopped, blockedUntil = ApiBlockedUntil == DateTime.MinValue ? "" : ApiBlockedUntil.ToString("o") }); }
+                        else if (path == "/api/mail/read" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request); int count = 10;
+                            try { var cc = Str(data, "count"); if (!string.IsNullOrEmpty(cc)) count = Convert.ToInt32(Convert.ToDouble(cc)); } catch { }
+                            bool unreadOnly = data != null && data.ContainsKey("unreadOnly") && data["unreadOnly"] is bool && (bool)data["unreadOnly"];
+                            string dateFilter = Str(data, "dateFilter"); if (dateFilter != "today" && dateFilter != "yesterday") dateFilter = "all";
+                            string folder = Str(data, "folder") ?? "";
+                            try { WriteJson(response, ReadMail(Str(data, "query"), count, unreadOnly, dateFilter, folder)); } catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת Outlook: " + ex.Message }); }
+                        }
+                        else if (path == "/api/mail/summarize" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request); int count = 15;
+                            try { var cc = Str(data, "count"); if (!string.IsNullOrEmpty(cc)) count = Convert.ToInt32(Convert.ToDouble(cc)); } catch { }
+                            bool unreadOnly = data != null && data.ContainsKey("unreadOnly") && data["unreadOnly"] is bool && (bool)data["unreadOnly"];
+                            string dateFilter = Str(data, "dateFilter"); if (dateFilter != "today" && dateFilter != "yesterday") dateFilter = "all";
+                            string folder = Str(data, "folder") ?? "";
+                            string query = Str(data, "query");
+                            string question = Str(data, "question") ?? query ?? "";
+                            try
+                            {
+                                List<MailInfo> mails; string err;
+                                bool ok = ReadMailCore(query, count, unreadOnly, dateFilter, folder, out mails, out err);
+                                if (!ok) { WriteJson(response, new { ok = false, error = err }); }
+                                else { string summary = await SummarizeMailFrequency(question, mails); WriteJson(response, new { ok = true, summary = summary, mails = mails }); }
+                            }
+                            catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת Outlook: " + ex.Message }); }
+                        }
+                        else if (path == "/api/mail/send" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request);
+                            try { WriteJson(response, SendMail(Str(data, "to"), Str(data, "subject"), Str(data, "body"))); } catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת Outlook: " + ex.Message }); }
+                        }
+                        else if (path == "/api/sql/failed" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request); string dateFilter = Str(data, "dateFilter"); if (dateFilter != "yesterday") dateFilter = "today";
+                            try { WriteJson(response, ListFailedJobs(dateFilter)); } catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת SQL: " + ex.Message }); }
+                        }
+                        else if (path == "/api/sql/run" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request);
+                            try { WriteJson(response, RunSqlJob(Str(data, "jobName"))); } catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת SQL: " + ex.Message }); }
+                        }
+                        else if (path == "/api/sql/history" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request);
+                            string jobName = Str(data, "jobName");
+                            string fromDate = Str(data, "fromDate");
+                            string toDate = Str(data, "toDate");
+                            string status = Str(data, "status"); if (status != "failed" && status != "success") status = "all";
+                            bool includeSteps = data != null && data.ContainsKey("includeSteps") && data["includeSteps"] is bool && (bool)data["includeSteps"];
+                            int limit = 50; try { var l = Str(data, "limit"); if (!string.IsNullOrEmpty(l)) limit = Convert.ToInt32(Convert.ToDouble(l)); } catch { }
+                            string question = Str(data, "question") ?? "";
+                            try
+                            {
+                                List<JobHistoryRecord> records; string err;
+                                bool ok = QueryJobHistoryCore(jobName, fromDate, toDate, status, includeSteps, limit, out records, out err);
+                                if (!ok) { WriteJson(response, new { ok = false, error = err }); }
+                                else
+                                {
+                                    string analysis = await AnalyzeJobHistory(question, jobName, records);
+                                    WriteJson(response, new { ok = true, analysis = analysis, records = records.Take(20).ToList(), count = records.Count });
+                                }
+                            }
+                            catch (Exception ex) { WriteJson(response, new { ok = false, error = "שגיאת SQL: " + ex.Message }); }
+                        }
+                        else if (path == "/api/learn" && request.HttpMethod == "POST")
+                        {
+                            var data = await ReadJson(request); string learnText = Str(data, "text");
+                            if (string.IsNullOrWhiteSpace(learnText)) { WriteJson(response, new { ok = false, error = "טקסט ריק" }, 400); continue; }
+                            try
+                            {
+                                bool added = SaveApprovedMemory(learnText);
+                                WriteJson(response, new { ok = true, added = added, total = approvedMemory.Count });
+                            }
