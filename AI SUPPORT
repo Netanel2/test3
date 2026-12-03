@@ -1,103 +1,150 @@
-<script>
-if(window.marked){marked.setOptions({breaks:true,gfm:true});}
-var q=document.getElementById('q'),drop=document.getElementById('drop'),fi=document.getElementById('fi');
-var learnMode=false;
-var chatHistory=[];
-var busy=false;
-try{var saved=JSON.parse(localStorage.getItem('madrich-history-v2')||'[]');if(Array.isArray(saved))chatHistory=saved.filter(function(x){return x&&(x.role==='user'||x.role==='model')&&typeof x.text==='string';}).slice(-40);}catch(e){}
-function rememberTurn(t,a){chatHistory.push({role:'user',text:t.slice(0,4000)});chatHistory.push({role:'model',text:a.slice(0,6000)});chatHistory=chatHistory.slice(-40);try{localStorage.setItem('madrich-history-v2',JSON.stringify(chatHistory));}catch(e){console.warn('Local history could not be saved');}}
-function clearHistory(){if(busy)return;if(!confirm('למחוק את היסטוריית השיחה המקומית? ידע שנלמד במפורש לא יימחק.'))return;chatHistory=[];try{localStorage.removeItem('madrich-history-v2');}catch(e){}document.getElementById('chat').textContent='';}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\x22/g,'&quot;').replace(/'/g,'&#39;');}
+b.appendChild(box);
+var btns=document.createElement('div');btns.className='cbtns';
+var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
+var no=document.createElement('button');no.className='no';no.textContent='ביטול';
+go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
+try{var r=await fetch('/api/fs/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
+var msgs={mkdir:'✓ נוצרה תיקייה',rename:'✓ שונה שם',delete:'✓ הועבר לפח',open:'✓ התוכנה נפתחה',scheduleOpen:'✓ תוזמן בהצלחה'};
+btns.textContent=j.ok?(msgs[intent.op]||'✓ בוצע'):('⚠️ '+j.error);
+}catch(e){btns.textContent='שגיאה: '+e.message;}};
+no.onclick=function(){btns.textContent='בוטל.';};
+btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
 
-function stats(){fetch('/api/sources').then(function(r){return r.json();}).then(function(d){document.getElementById('stats').innerHTML=d.sources.length+' מדריכים · <b>'+d.chunks+'</b> קטעים';});}
-stats();
-fetch('/api/status').then(function(r){return r.json();}).then(function(j){var b=document.getElementById('banner');var note=document.createElement('div');note.className='stats';note.textContent=j.externalApproved?(j.internalContextApproved?'Gemini מאושר כולל הקשר פנימי; אין לשלוח מידע שלא אושר.':'Gemini מאושר לשאלות כלליות בלבד; אין להזין מידע פנימי.'):'מצב מקומי: אין פניות ל-Gemini.';b.parentNode.insertBefore(note,b);}).catch(function(){});
-function pickFile(){fi.click();}
-function toggleLearn(){learnMode=!learnMode;document.getElementById('learnBtn').classList.toggle('on',learnMode);document.getElementById('banner').classList.toggle('show',learnMode);q.placeholder=learnMode?'שגיאה + פתרון...':'שאל, בקש קבצים, או: תראה מיילים אחרונים / חפש מייל מ...';}
-function render(bubble,text){
-bubble.textContent='';var parts=String(text||'').split(/```/);
-parts.forEach(function(part,i){if(i%2===0){var span=document.createElement('span');span.textContent=part;bubble.appendChild(span);return;}
-var wrap=document.createElement('div');wrap.className='codewrap';var pre=document.createElement('pre');var code=document.createElement('code');code.textContent=part.replace(/^[a-zA-Z0-9_+-]*\r?\n/,'');pre.appendChild(code);wrap.appendChild(pre);
-var btn=document.createElement('button');btn.className='copybtn';btn.textContent='העתק';btn.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(code.textContent);else{var ta=document.createElement('textarea');ta.value=code.textContent;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}};wrap.appendChild(btn);bubble.appendChild(wrap);});}
-function add(who,text,cls){var w=document.getElementById('chat');var d=document.createElement('div');d.className='msg '+(cls||'');
-var wd=document.createElement('div');wd.className='who';wd.textContent=who;var b=document.createElement('div');b.className='bubble';b.textContent=text;
-d.appendChild(wd);d.appendChild(b);w.appendChild(d);document.querySelector('main').scrollTop=1e9;return d;}
-chatHistory.forEach(function(h){var d=add(h.role==='user'?'אתה':'עוזר',h.text,h.role==='user'?'me':'');if(h.role==='model')render(d.querySelector('.bubble'),h.text);});
-q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
-
-async function send(){if(busy)return;var t=q.value.trim();if(!t)return;q.value='';busy=true;document.getElementById('sendBtn').disabled=true;
-try{
-if(learnMode){add('לימוד',t,'me');var dl=add('מערכת','שומר...','learn');try{var r=await fetch('/api/learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});var j=await r.json();dl.querySelector('.bubble').textContent=j.ok?'נלמד ונשמר מקומית ✓':'שגיאה: '+(j.error||'נכשל');if(j.ok)stats();}catch(e){dl.querySelector('.bubble').textContent='שגיאה: '+e.message;}return;}
-add('אתה',t,'me');var d=add('עוזר','חושב...');var b=d.querySelector('.bubble');
-try{var ir=await fetch('/api/intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,history:chatHistory})});var ij=await ir.json();if(ij.error)throw new Error(ij.error);
-if(ij.kind==='file'&&ij.op==='analyze')await showFileAnalyze(d,ij);
-else if(ij.kind==='file'&&ij.op==='search')await showFileSearch(d,ij);
-else if(ij.kind==='file'&&['rename','delete','mkdir','open','scheduleOpen'].indexOf(ij.op)>=0)await showFileOpConfirm(d,ij);
-else if(ij.kind==='excel'&&ij.action==='read')await showExcelRead(d,ij);
-else if(ij.kind==='excel'&&['compute','findDuplicates','columnStats'].indexOf(ij.action)>=0)await showExcelQuery(d,ij);
-else if(ij.kind==='excel'&&ij.action==='inspect')await showExcelInspect(d,ij);
-else if(ij.kind==='excel')await showExcelConfirm(d,ij);
-else if(ij.kind==='file')await showFileConfirm(d,ij);
-else if(ij.kind==='mail')await showMail(d,ij,t);
-else if(ij.kind==='sendmail')await showSendConfirm(d,ij);
-else if(ij.kind==='sqljob')await showSqlJob(d,ij);
-else if(ij.kind==='sqljobhistory')await showSqlJobHistory(d,ij,t);
-else if(ij.kind==='clarify'){render(b,ij.message||'נא לציין פרטים נוספים.');rememberTurn(t,b.textContent);return;}
-else {var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:t,history:chatHistory})});var j=await r.json();if(!j.answer)throw new Error(j.error||'אין תשובה');render(b,j.answer);if(j.sources&&j.sources.length){var src=document.createElement('div');src.className='src';src.textContent='מקורות שנמצאו: '+j.sources.join(' | ');d.appendChild(src);}rememberTurn(t,j.answer);if(j.learned)stats();return;}
-// Store visible tool result, not the model's proposed execution. Confirmation is still pending.
-rememberTurn(t,'[פעולה מקומית: '+ij.kind+'] '+(b.querySelector('.cbtns')?'ממתין לאישור, טרם בוצע. ':'')+b.textContent.slice(0,5000));
-}catch(e){b.textContent='שגיאה: '+e.message;}
-}finally{busy=false;document.getElementById('sendBtn').disabled=false;}}
-
-async function showMail(d,intent,question){var b=d.querySelector('.bubble');b.textContent=(intent.mode==='summarize'?'בודק ומסכם...':'קורא מ-Outlook...');
-var endpoint=intent.mode==='summarize'?'/api/mail/summarize':'/api/mail/read';
-var body=Object.assign({},intent,{question:question||intent.query});
-try{var r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});var j=await r.json();
-if(!j.ok){b.textContent='⚠️ '+j.error;return;}
-if(!j.mails||!j.mails.length){b.textContent='לא נמצאו מיילים.';return;}
-b.textContent='';
-if(intent.mode==='summarize'&&j.summary){var sumEl=document.createElement('div');sumEl.style.marginBottom='10px';sumEl.style.fontWeight='600';sumEl.textContent=j.summary;b.appendChild(sumEl);
-var srcEl=document.createElement('div');srcEl.style.fontSize='12px';srcEl.style.color='#8b93a4';srcEl.style.marginBottom='8px';srcEl.textContent='מבוסס על '+j.mails.length+' מיילים:';b.appendChild(srcEl);}
-else{var head=document.createElement('div');head.textContent=(intent.query?('תוצאות עבור: '+intent.query):'המיילים האחרונים')+' ('+j.mails.length+'):';b.appendChild(head);}
-j.mails.forEach(function(m){
-var el=document.createElement('div');el.className='mail';
-var h=document.createElement('div');h.className='mh';h.textContent=m.subject;
-var meta=document.createElement('div');meta.className='mm';meta.textContent='מאת: '+m.from+' · '+m.date+(m.unread?' · לא נקרא':'');
-var pv=document.createElement('div');pv.className='mp';pv.textContent=m.preview;
-el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
-}catch(e){b.textContent='שגיאה: '+e.message;}}
-
-async function showFileAnalyze(d,intent){var b=d.querySelector('.bubble');b.textContent='מנתח...';
-try{var r=await fetch('/api/fs/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:intent.source,recursive:false,dateHint:intent.dateHint})});var j=await r.json();
-if(!j.ok){b.textContent='⚠️ '+j.error;return;}
-b.textContent='';
-var head=document.createElement('div');head.innerHTML='<b>'+esc(j.path)+'</b><br>סה\u05f4כ '+esc(j.total)+' קבצים · '+esc(j.totalSize);b.appendChild(head);
-if(j.types&&j.types.length){var tb=document.createElement('table');tb.className='tbl';var hr=tb.insertRow();['סוג','כמות','גודל'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
-j.types.forEach(function(t){var row=tb.insertRow();[t.ext,String(t.count),t.size].forEach(function(v){var td=row.insertCell();td.textContent=v;});});b.appendChild(tb);}
-}catch(e){b.textContent='שגיאה: '+e.message;}}
-
-async function showFileSearch(d,intent){var b=d.querySelector('.bubble');b.textContent='מחפש...';
-try{var r=await fetch('/api/fs/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
-if(!j.ok){b.textContent='⚠️ '+j.error;return;}
-if(!j.matches||!j.matches.length){b.textContent='לא נמצאו קבצים תואמים ל-""'+j.query+'"".';return;}
-b.textContent='';
-var head=document.createElement('div');head.style.marginBottom='6px';head.textContent='נמצאו '+j.count+' קבצים עבור ""'+j.query+'"":';b.appendChild(head);
-j.matches.forEach(function(m){var line=document.createElement('div');line.style.fontSize='13px';line.style.direction='ltr';line.style.textAlign='right';line.textContent=m;b.appendChild(line);});
-}catch(e){b.textContent='שגיאה: '+e.message;}}
-
-async function showFileOpConfirm(d,intent){var b=d.querySelector('.bubble');
+async function showFileConfirm(d,intent){var b=d.querySelector('.bubble');
 var plan;try{var r=await fetch('/api/fs/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});plan=await r.json();}catch(e){b.textContent='שגיאה: '+e.message;return;}
+if(!plan.ok){b.textContent='⚠️ '+plan.error;return;}
+var opText=plan.op==='move'?'להעביר (מוחק מהמקור)':'להעתיק';
+b.textContent='';
+var box=document.createElement('div');box.className='confirm';
+box.textContent='הבנתי שאתה רוצה '+opText+' '+plan.count+' קבצים ('+plan.size+'):';
+var l1=document.createElement('div');l1.textContent='מ: '+plan.source;
+var l2=document.createElement('div');l2.textContent='אל: '+plan.dest+(plan.destExists?'':' (ייווצר)');
+box.appendChild(l1);box.appendChild(l2);
+if(plan.sample&&plan.sample.length){var s=document.createElement('div');s.style.fontSize='12px';s.style.color='#8b93a4';s.style.marginTop='6px';s.textContent='דוגמאות: '+plan.sample.join(', ')+(plan.count>20?' ...':'');box.appendChild(s);}
+b.appendChild(box);
+if(plan.count>0){var btns=document.createElement('div');btns.className='cbtns';
+var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
+var no=document.createElement('button');no.className='no';no.textContent='ביטול';
+go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
+var progEl=document.createElement('div');progEl.style.marginTop='8px';progEl.style.fontSize='12.5px';progEl.style.color='#c8a45e';progEl.textContent='מתחיל...';
+var bar=document.createElement('div');bar.style.height='6px';bar.style.background='#262c39';bar.style.borderRadius='4px';bar.style.marginTop='4px';bar.style.overflow='hidden';
+var fill=document.createElement('div');fill.style.height='100%';fill.style.width='0%';fill.style.background='#c8a45e';fill.style.transition='width .3s';bar.appendChild(fill);
+b.appendChild(progEl);b.appendChild(bar);
+var poll=setInterval(async function(){try{var pr=await fetch('/api/fs/progress');var pj=await pr.json();
+if(pj&&pj.total>0){var pct=Math.round((pj.done/pj.total)*100);fill.style.width=pct+'%';progEl.textContent='מעתיק: '+pj.done+'/'+pj.total+' ('+pct+'%)'+(pj.currentFile?' · '+pj.currentFile:'');}
+}catch(e){}},600);
+try{var r=await fetch('/api/fs/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
+clearInterval(poll);progEl.remove();bar.remove();
+btns.textContent=j.ok?('✓ בוצע: '+j.done+' · דולגו: '+j.skipped+' · מתוך '+j.total):('⚠️ '+j.error);
+}catch(e){clearInterval(poll);progEl.remove();bar.remove();btns.textContent='שגיאה: '+e.message;}};
+no.onclick=function(){btns.textContent='בוטל.';};
+btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
+else{var nf=document.createElement('div');nf.style.color='#8b93a4';nf.style.marginTop='6px';nf.textContent='לא נמצאו קבצים.';b.appendChild(nf);}}
+
+async function showSendConfirm(d,intent){var b=d.querySelector('.bubble');b.textContent='';
+var box=document.createElement('div');box.className='confirm';
+box.textContent='הבנתי שאתה רוצה לשלוח מייל:';
+var l1=document.createElement('div');l1.style.marginTop='6px';l1.innerHTML='<b>אל:</b> '+(esc(intent.to)||'<span style=color:#e08a8a>לא צוין נמען — ערוך למטה</span>');
+var l2=document.createElement('div');l2.style.marginTop='4px';l2.innerHTML='<b>נושא:</b> '+(esc(intent.subject)||'(ללא נושא)');
+var l3=document.createElement('div');l3.style.marginTop='4px';l3.innerHTML='<b>תוכן:</b>';
+var bodyBox=document.createElement('textarea');bodyBox.value=intent.body||'';bodyBox.rows=5;bodyBox.style.width='100%';bodyBox.style.marginTop='4px';bodyBox.style.background='#0d0f14';bodyBox.style.color='#e7ecf3';bodyBox.style.border='1px solid #2b3340';bodyBox.style.borderRadius='8px';bodyBox.style.padding='8px';bodyBox.style.fontFamily='inherit';
+var toBox=document.createElement('input');toBox.value=intent.to||'';toBox.placeholder='כתובת נמען';toBox.style.width='100%';toBox.style.marginTop='4px';toBox.style.background='#0d0f14';toBox.style.color='#e7ecf3';toBox.style.border='1px solid #2b3340';toBox.style.borderRadius='8px';toBox.style.padding='8px';toBox.style.fontFamily='inherit';toBox.style.direction='ltr';
+box.appendChild(l1);box.appendChild(toBox);box.appendChild(l2);box.appendChild(l3);box.appendChild(bodyBox);
+b.appendChild(box);
+var btns=document.createElement('div');btns.className='cbtns';
+var go=document.createElement('button');go.className='go';go.textContent='✉️ שלח';
+var no=document.createElement('button');no.className='no';no.textContent='ביטול';
+go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='שולח...';
+try{var r=await fetch('/api/mail/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:toBox.value,subject:intent.subject,body:bodyBox.value})});var j=await r.json();
+btns.textContent=j.ok?'✓ נשלח בהצלחה':('⚠️ '+j.error);
+}catch(e){btns.textContent='שגיאה: '+e.message;}};
+no.onclick=function(){btns.textContent='בוטל.';};
+btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
+
+async function showSqlJob(d,intent){var b=d.querySelector('.bubble');
+if(intent.action==='list'){b.textContent='בודק JOBs שנכשלו...';
+try{var r=await fetch('/api/sql/failed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dateFilter:intent.dateFilter})});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
+if(!j.jobs||!j.jobs.length){b.textContent='לא נמצאו JOBs שנכשלו.';return;}
+b.textContent='JOBs שנכשלו ('+j.jobs.length+'):';
+j.jobs.forEach(function(jb){
+var el=document.createElement('div');el.className='mail';
+var h=document.createElement('div');h.className='mh';h.textContent=jb.name;
+var meta=document.createElement('div');meta.className='mm';meta.textContent=jb.date+' · '+jb.time;
+var pv=document.createElement('div');pv.className='mp';pv.textContent=jb.message;
+el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
+}catch(e){b.textContent='שגיאה: '+e.message;}return;}
+if(intent.action==='run'){
+if(!intent.jobName){b.textContent='לא זוהה שם JOB. נסה לציין את השם המדויק.';return;}
+b.textContent='';
+var box=document.createElement('div');box.className='confirm';
+box.innerHTML='הבנתי שאתה רוצה להריץ מחדש את ה-JOB: <b>'+esc(intent.jobName)+'</b>';
+b.appendChild(box);
+var btns=document.createElement('div');btns.className='cbtns';
+var go=document.createElement('button');go.className='go';go.textContent='▶ הרץ';
+var no=document.createElement('button');no.className='no';no.textContent='ביטול';
+go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מריץ...';
+try{var r=await fetch('/api/sql/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobName:intent.jobName})});var j=await r.json();
+btns.textContent=j.ok?'✓ ה-JOB הופעל':('⚠️ '+j.error);
+}catch(e){btns.textContent='שגיאה: '+e.message;}};
+no.onclick=function(){btns.textContent='בוטל.';};
+btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}}
+
+async function showSqlJobHistory(d,intent,question){var b=d.querySelector('.bubble');b.textContent='בודק היסטוריה ומנתח...';
+try{var body=Object.assign({},intent,{question:question});
+var r=await fetch('/api/sql/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
+b.textContent='';
+var ans=document.createElement('div');ans.style.marginBottom='10px';render(ans,j.analysis);b.appendChild(ans);
+if(j.records&&j.records.length){
+var srcEl=document.createElement('div');srcEl.style.fontSize='12px';srcEl.style.color='#8b93a4';srcEl.style.marginBottom='6px';srcEl.textContent='מבוסס על '+j.count+' רשומות (מוצגות '+j.records.length+'):';b.appendChild(srcEl);
+j.records.forEach(function(rec){
+var el=document.createElement('div');el.className='mail';
+var h=document.createElement('div');h.className='mh';h.textContent=rec.jobName+' · '+rec.status;
+var meta=document.createElement('div');meta.className='mm';meta.textContent=rec.runDate+' '+rec.startTime+' · משך '+rec.duration+(rec.stepName?(' · שלב: '+rec.stepName):'');
+var pv=document.createElement('div');pv.className='mp';pv.textContent=rec.message;
+el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
+}
+}catch(e){b.textContent='שגיאה: '+e.message;}}
+
+async function showExcelConfirm(d,intent){var b=d.querySelector('.bubble');
+var plan;try{var r=await fetch('/api/excel/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});plan=await r.json();}catch(e){b.textContent='שגיאה: '+e.message;return;}
 if(!plan.ok){b.textContent='⚠️ '+plan.error;return;}
 b.textContent='';
 var box=document.createElement('div');box.className='confirm';
-if(intent.op==='mkdir'){
-box.innerHTML='הבנתי שאתה רוצה ליצור תיקייה חדשה:<br>'+esc(plan.dest)+(plan.already?'<br><span style=color:#e08a8a>שים לב: התיקייה כבר קיימת.</span>':'');
-}else if(intent.op==='rename'){
-box.innerHTML='הבנתי שאתה רוצה לשנות שם:<br>מ: '+esc(plan.source)+'<br>אל: '+esc(plan.newPath)+(plan.targetExists?'<br><span style=color:#e08a8a>שים לב: כבר קיים קובץ/תיקייה בשם הזה!</span>':'');
-}else if(intent.op==='delete'){
-box.innerHTML='הבנתי שאתה רוצה למחוק:<br>'+esc(plan.source)+'<br>('+esc(plan.fileCount)+' קבצים, '+esc(plan.size)+') — יועבר לפח פנימי, לא יימחק לצמיתות.';
-}else if(intent.op==='open'){
-box.innerHTML='הבנתי שאתה רוצה לפתוח את התוכנה:<br>'+esc(plan.source);
-}else if(intent.op==='scheduleOpen'){
-box.innerHTML='הבנתי שאתה רוצה לתזמן פתיחה:<br>'+esc(plan.source)+'<br>בשעה: <b>'+esc(plan.targetTime)+'</b>'+(plan.tomorrow?' (מחר, כי השעה כבר עברה היום)':'');
+if(plan.action==='create'){
+box.innerHTML='הבנתי שאתה רוצה ליצור קובץ אקסל ריק:<br>'+esc(plan.path)+(plan.exists?'<br><span style=color:#e08a8a>שים לב: קובץ בשם הזה כבר קיים ויוחלף!</span>':'');
+}else if(plan.action==='rtl'){
+box.innerHTML='הבנתי שאתה רוצה לשנות את הקובץ הקיים לכיוון ימין-לשמאל (RTL):<br>'+esc(plan.path);
+}else if(plan.action==='setCell'){
+box.innerHTML='הבנתי שאתה רוצה לשנות את תא '+esc(plan.cell)+' לערך: <b>'+esc(plan.value)+'</b><br>בקובץ: '+esc(plan.path);
+}else if(plan.action==='deleteRow'){
+box.innerHTML='הבנתי שאתה רוצה למחוק את שורה '+esc(plan.row)+'<br>מהקובץ: '+esc(plan.path);
+}else if(plan.action==='deleteColumn'){
+box.innerHTML='הבנתי שאתה רוצה למחוק את עמודה '+esc(plan.column)+'<br>מהקובץ: '+esc(plan.path);
+}else if(plan.action==='truncateColumn'){
+box.innerHTML='הבנתי שאתה רוצה: כל תא בעמודה '+esc(plan.column)+' עם '+esc(plan.maxLength)+' תווים ומעלה, יקוצר ל-'+esc(plan.targetLength)+' תווים.<br>'+esc(plan.affected)+' תאים יושפעו.<br>קובץ: '+esc(plan.path);
+}else if(plan.action==='format'){
+box.innerHTML='הבנתי שאתה רוצה לעצב את הטווח '+esc(plan.range)+(plan.bold?' (הדגשה)':'')+(esc(plan.color)?(' (צבע #'+esc(plan.color)+')'):'')+'<br>קובץ: '+esc(plan.path);
+}else if(plan.action==='columnWidth'){
+box.innerHTML='הבנתי שאתה רוצה לשנות את רוחב עמודה '+esc(plan.column)+' ל-'+esc(plan.width)+'<br>קובץ: '+esc(plan.path);
+}else if(plan.action==='freezeHeader'){
+box.innerHTML='הבנתי שאתה רוצה להקפיא את שורת הכותרת (שורה 1)<br>קובץ: '+esc(plan.path);
+}else if(plan.action==='addSheet'){
+box.innerHTML='הבנתי שאתה רוצה להוסיף גיליון חדש בשם ""'+esc(plan.sheet)+'""'+(plan.sheetExists?'<br><span style=color:#e08a8a>שים לב: כבר קיים גיליון בשם הזה!</span>':'')+'<br>קובץ: '+esc(plan.path);
+}else if(plan.action==='sort'){
+box.innerHTML='הבנתי שאתה רוצה למיין את הנתונים לפי עמודה '+esc(plan.column)+' ('+(plan.order==='desc'?'יורד':'עולה')+')<br>קובץ: '+esc(plan.path);
+}else{
+box.innerHTML='הבנתי שאתה רוצה להוסיף '+esc(plan.rowCount)+' שורות לקובץ אקסל:<br>'+esc(plan.path)+(plan.exists?' (קובץ קיים — יתווסף לסוף)':' (קובץ חדש ייווצר)');
 }
+b.appendChild(box);
+var btns=document.createElement('div');btns.className='cbtns';
+var go=document.createElement('button');go.className='go';go.textContent='▶ בצע';
+var no=document.createElement('button');no.className='no';no.textContent='ביטול';
+go.onclick=async function(){go.disabled=true;no.disabled=true;go.textContent='מבצע...';
+try{var r=await fetch('/api/excel/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
+var successMsg={create:'✓ נוצר קובץ ריק',rtl:'✓ שונה כיוון ל-RTL',setCell:'✓ תא עודכן',deleteRow:'✓ השורה נמחקה',deleteColumn:'✓ העמודה נמחקה',truncateColumn:'✓ קוצרו '+(j.changed||0)+' תאים',format:'✓ הטווח עוצב',columnWidth:'✓ רוחב העמודה שונה',freezeHeader:'✓ שורת הכותרת הוקפאה',addSheet:'✓ הגיליון נוסף',sort:'✓ הנתונים מוינו'}[j.action]||('✓ נוספו '+j.rowsAdded+' שורות');
+btns.textContent=j.ok?successMsg:('⚠️ '+j.error);
+}catch(e){btns.textContent='שגיאה: '+e.message;}};
+no.onclick=function(){btns.textContent='בוטל.';};
+btns.appendChild(go);btns.appendChild(no);b.appendChild(btns);}
