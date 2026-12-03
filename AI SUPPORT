@@ -1,502 +1,200 @@
-
-                                int sampleUntil = Math.Min(firstRow + 5, lastRow);
-                                for (int rr = firstRow + 1; rr <= sampleUntil; rr++)
-                                {
-                                    var rowVals = new List<string>();
-                                    for (int cc = firstCol; cc <= lastCol; cc++) rowVals.Add(ws.Cell(rr, cc).GetString());
-                                    sampleRows.Add(rowVals);
-                                }
-                            }
-                            sheetsInfo.Add(new { sheet = ws.Name, rowCount = sheetRowCount, colCount = sheetColCount, headers = headers, columns = columns, sampleRows = sampleRows });
-                        }
-                    }
-                    return new { ok = true, action = act, path = path, sheets = sheetsInfo };
-                }
+ catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בבדיקת תזמונים: " + ex.Message); }
+                System.Threading.Thread.Sleep(20000); // בודק כל 20 שניות
             }
-            catch (Exception ex) { return new { ok = false, error = "שגיאת אקסל: " + ex.Message }; }
-
-            return new { ok = true, action = act, path = path, exists = exists, rowCount = rowCount, cell = req.cell, value = req.value, row = req.row, column = column };
         }
 
-        static object ExcelExecute(ExcelReq req)
+        static void OpenInChrome(string url)
         {
-            string path = req.path, action = req.action, column = req.column, maxLengthStr = req.maxLength;
-            string cell = req.cell, value = req.value, rowNum = req.row;
-            var rows = req.rows;
-            if (string.IsNullOrWhiteSpace(path)) return new { ok = false, error = "חסר נתיב לקובץ" };
-            if (!IsAllowed(path)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
+            string[] paths = { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe") };
+            foreach (var p in paths) if (File.Exists(p)) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = p, Arguments = url, UseShellExecute = false }); return; } catch { } }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = "chrome", Arguments = url, UseShellExecute = true }); } catch { Console.WriteLine("פתח ידנית: " + url); }
+        }
+        static string Friendly(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "אירעה שגיאה.";
+            if (raw.Contains("503") || raw.Contains("UNAVAILABLE")) return "המודל עמוס. נסה שוב בעוד רגע.";
+            if (raw.Contains("429") || raw.Contains("quota")) return "הגעת למכסה. חכה דקה.";
+            if (raw.Contains("401") || raw.Contains("403") || raw.Contains("API_KEY")) return "בעיה במפתח ה-API.";
+            if (raw.Contains("404") || raw.Contains("NOT_FOUND")) return "המודל לא זמין. בדוק CHAT_MODEL.";
+            return "שגיאה: " + (raw.Length > 200 ? raw.Substring(0, 200) : raw);
+        }
+        static void WriteJson(HttpListenerResponse response, object obj, int status = 200)
+        { try { response.StatusCode = status; response.ContentType = "application/json; charset=utf-8"; byte[] buf = Encoding.UTF8.GetBytes(js.Serialize(obj)); response.OutputStream.Write(buf, 0, buf.Length); response.Close(); } catch { } }
+
+        static async Task<List<Chunk>> Ingest()
+        {
+            var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".txt", ".md", ".docx", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif" };
+            var files = Directory.Exists(GuidesDir) ? Directory.GetFiles(GuidesDir, "*.*", SearchOption.AllDirectories).Where(f => exts.Contains(Path.GetExtension(f))).OrderBy(f => f).ToList() : new List<string>();
+            if (files.Count == 0) return new List<Chunk>();
+            var sections = new List<Section>(); int n = 0;
+            foreach (var f in files) { n++; Console.WriteLine("[" + n + "/" + files.Count + "] " + Path.GetFileName(f)); try { sections.AddRange(await Extract(f)); } catch (Exception e) { Console.WriteLine("   שגיאה: " + e.Message); } }
+            var chunks = Chunkify(sections); if (chunks.Count == 0) return new List<Chunk>();
+            AtomicJson(IndexPath, chunks); Console.WriteLine("✅ נשמר (" + chunks.Count + ")"); return chunks;
+        }
+        static async Task<List<Section>> Extract(string path)
+        {
+            string ext = Path.GetExtension(path).ToLowerInvariant(); string name = Path.GetFileName(path); var res = new List<Section>();
+            if (ext == ".txt" || ext == ".md") res.Add(new Section { Source = name, Text = File.ReadAllText(path, Encoding.UTF8) });
+            else if (ext == ".docx") res.AddRange(await FromDocx(path, name));
+            else if (VisionApproved) { byte[] bytes = File.ReadAllBytes(path); res.Add(new Section { Source = name, Text = await DescribeImage(bytes, MimeFor(ext), VisionPrompt + "\nהקשר: " + name) }); }
+            return res;
+        }
+        static async Task<List<Section>> FromDocx(string path, string name)
+        {
+            var res = new List<Section>();
+            using (var zip = ZipFile.OpenRead(path))
+            {
+                var doc = zip.GetEntry("word/document.xml");
+                if (doc != null) using (var s = doc.Open())
+                    {
+                        var sb = new StringBuilder(); using (var r = XmlReader.Create(s, new XmlReaderSettings { IgnoreWhitespace = false }))
+                            while (r.Read()) if (r.NodeType == XmlNodeType.Element) { if (r.LocalName == "t") sb.Append(r.ReadElementContentAsString()); else if (r.LocalName == "p" || r.LocalName == "br") sb.Append('\n'); }
+                        if (sb.ToString().Trim().Length > 0) res.Add(new Section { Source = name, Text = sb.ToString().Trim() });
+                    }
+                int idx = 0;
+                foreach (var e in zip.Entries)
+                {
+                    if (!VisionApproved) break;
+                    if (!e.FullName.StartsWith("word/media/", StringComparison.OrdinalIgnoreCase)) continue;
+                    string mext = Path.GetExtension(e.Name).ToLowerInvariant(); if (mext != ".png" && mext != ".jpg" && mext != ".jpeg" && mext != ".gif" && mext != ".bmp") continue;
+                    idx++; byte[] bytes; using (var es = e.Open()) using (var ms = new MemoryStream()) { es.CopyTo(ms); bytes = ms.ToArray(); }
+                    res.Add(new Section { Source = name, Text = "[צילום מסך " + idx + "]\n" + await DescribeImage(bytes, MimeFor(mext), VisionPrompt + "\nהקשר: " + name + " תמונה " + idx) });
+                }
+            }
+            return res;
+        }
+        static List<Chunk> Chunkify(List<Section> secs)
+        {
+            var outp = new List<Chunk>();
+            foreach (var s in secs)
+            {
+                string t = (s.Text ?? "").Trim(); if (t.Length == 0) continue; int start = 0;
+                while (start < t.Length) { int len = Math.Min(1500, t.Length - start); outp.Add(new Chunk { Source = s.Source, Text = t.Substring(start, len).Trim() }); if (start + 1500 >= t.Length) break; start += 1250; }
+            }
+            return outp;
+        }
+        static async Task<Dictionary<string, object>> Post(string url, object body)
+        {
+            if (!ExternalApproved || string.IsNullOrWhiteSpace(ApiKey)) throw new Exception("Gemini אינו מאושר או שמפתח API חסר. מצב מקומי פעיל.");
+            if (!url.StartsWith(ApiBase, StringComparison.Ordinal)) throw new Exception("יעד API לא מאושר");
+            await ApiGate.WaitAsync();
             try
             {
-                string dir = Path.GetDirectoryName(path);
-                if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
-
-                if (action == "truncateColumn")
+                if (ApiStopped) throw new Exception("Gemini נעצר בעקבות חסימה או כשל הרשאה. יש לבדוק עם מנהל המערכת.");
+                if (DateTime.UtcNow < ApiBlockedUntil) throw new Exception("429: מכסת Gemini מוגבלת כרגע. אין שליחה חוזרת אוטומטית.");
+                using (var req = new HttpRequestMessage(HttpMethod.Post, url))
                 {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    int maxLen; if (!int.TryParse(maxLengthStr, out maxLen) || maxLen < 1) return new { ok = false, error = "מספר תווים מקסימלי לא תקין." };
-                    int targetLen; if (!int.TryParse(req.targetLength, out targetLen) || targetLen < 1) targetLen = maxLen;
-                    int changed = 0;
-                    using (var wb = new XLWorkbook(path))
+                    req.Headers.Add("x-goog-api-key", ApiKey);
+                    req.Content = new StringContent(js.Serialize(body), Encoding.UTF8, "application/json");
+                    System.Threading.Interlocked.Increment(ref ApiCallCount);
+                    using (var resp = await http.SendAsync(req))
                     {
-                        var ws2 = GetOrCreateWorksheet(wb, req.sheet);
-                        foreach (var c in ws2.Column(column).CellsUsed()) { string s = c.GetString(); if (s.Length > maxLen) { c.Value = s.Substring(0, targetLen); changed++; } }
-                        wb.Save();
-                    }
-                    Console.WriteLine("📊 קוצרו " + changed + " תאים בעמודה " + column + " (סף " + maxLen + ", יעד " + targetLen + " תווים): " + path);
-                    return new { ok = true, action = "truncateColumn", path = path, column = column, changed = changed };
-                }
-
-                if (action == "rtl")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    using (var wb = new XLWorkbook(path)) { foreach (var ws2 in wb.Worksheets) ws2.RightToLeft = true; wb.Save(); }
-                    Console.WriteLine("📊 שונה כיוון ל-RTL: " + path);
-                    return new { ok = true, action = "rtl", path = path };
-                }
-
-                if (action == "setCell")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    if (string.IsNullOrWhiteSpace(cell)) return new { ok = false, error = "לא צוין תא." };
-                    using (var wb = new XLWorkbook(path)) { var ws2 = GetOrCreateWorksheet(wb, req.sheet); ws2.Cell(cell).Value = value; wb.Save(); }
-                    Console.WriteLine("📊 עודכן תא " + cell + " בקובץ: " + path);
-                    return new { ok = true, action = "setCell", path = path, cell = cell };
-                }
-
-                if (action == "deleteRow")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    int rNum; if (!int.TryParse(rowNum, out rNum) || rNum < 1) return new { ok = false, error = "מספר שורה לא תקין." };
-                    using (var wb = new XLWorkbook(path)) { var ws2 = GetOrCreateWorksheet(wb, req.sheet); ws2.Row(rNum).Delete(); wb.Save(); }
-                    Console.WriteLine("📊 נמחקה שורה " + rNum + " מהקובץ: " + path);
-                    return new { ok = true, action = "deleteRow", path = path, row = rNum };
-                }
-
-                if (action == "deleteColumn")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    if (string.IsNullOrWhiteSpace(column)) return new { ok = false, error = "לא צוינה עמודה." };
-                    using (var wb = new XLWorkbook(path)) { var ws2 = GetOrCreateWorksheet(wb, req.sheet); ws2.Column(column).Delete(); wb.Save(); }
-                    Console.WriteLine("📊 נמחקה עמודה " + column + " מהקובץ: " + path);
-                    return new { ok = true, action = "deleteColumn", path = path, column = column };
-                }
-
-                if (action == "format")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    using (var wb = new XLWorkbook(path))
-                    {
-                        var ws2 = GetOrCreateWorksheet(wb, req.sheet);
-                        var rng = ws2.Range(req.range);
-                        rng.Style.Font.Bold = req.bold;
-                        if (!string.IsNullOrWhiteSpace(req.color)) { try { rng.Style.Fill.BackgroundColor = XLColor.FromHtml("#" + req.color.TrimStart('#')); } catch { } }
-                        wb.Save();
-                    }
-                    Console.WriteLine("📊 עוצב טווח " + req.range + " בקובץ: " + path);
-                    return new { ok = true, action = "format", path = path, range = req.range };
-                }
-
-                if (action == "columnWidth")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    double w; if (!double.TryParse(req.width, out w) || w <= 0) return new { ok = false, error = "רוחב לא תקין." };
-                    using (var wb = new XLWorkbook(path)) { var ws2 = GetOrCreateWorksheet(wb, req.sheet); ws2.Column(column).Width = w; wb.Save(); }
-                    Console.WriteLine("📊 שונה רוחב עמודה " + column + " ל-" + w + ": " + path);
-                    return new { ok = true, action = "columnWidth", path = path, column = column, width = w };
-                }
-
-                if (action == "freezeHeader")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    using (var wb = new XLWorkbook(path)) { var ws2 = GetOrCreateWorksheet(wb, req.sheet); ws2.SheetView.FreezeRows(1); wb.Save(); }
-                    Console.WriteLine("📊 הוקפאה שורת כותרת: " + path);
-                    return new { ok = true, action = "freezeHeader", path = path };
-                }
-
-                if (action == "addSheet")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    if (string.IsNullOrWhiteSpace(req.sheet)) return new { ok = false, error = "לא צוין שם גיליון." };
-                    using (var wb = new XLWorkbook(path))
-                    {
-                        if (wb.Worksheets.Contains(req.sheet)) return new { ok = false, error = "כבר קיים גיליון בשם זה." };
-                        wb.Worksheets.Add(req.sheet);
-                        wb.Save();
-                    }
-                    Console.WriteLine("📊 נוסף גיליון '" + req.sheet + "' לקובץ: " + path);
-                    return new { ok = true, action = "addSheet", path = path, sheet = req.sheet };
-                }
-
-                if (action == "compute")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    string opv = (req.op ?? "sum").ToLowerInvariant();
-                    double result = 0; int countNum = 0;
-                    using (var wb = new XLWorkbook(path))
-                    {
-                        var ws2 = GetOrCreateWorksheet(wb, req.sheet);
-                        var vals = new List<double>();
-                        foreach (var c in ws2.Column(column).CellsUsed())
+                        int code = (int)resp.StatusCode;
+                        Console.WriteLine("Gemini HTTP " + code + " | calls=" + ApiCallCount);
+                        if (code == 401 || code == 403) ApiStopped = true;
+                        if (code == 429)
                         {
-                            double dv;
-                            if (double.TryParse(c.GetString(), out dv)) vals.Add(dv);
+                            var retry = resp.Headers.RetryAfter;
+                            ApiBlockedUntil = DateTime.UtcNow.AddMinutes(1);
+                            if (retry != null && retry.Delta.HasValue && DateTime.UtcNow + retry.Delta.Value > ApiBlockedUntil) ApiBlockedUntil = DateTime.UtcNow + retry.Delta.Value;
+                            if (retry != null && retry.Date.HasValue && retry.Date.Value.UtcDateTime > ApiBlockedUntil) ApiBlockedUntil = retry.Date.Value.UtcDateTime;
                         }
-                        countNum = vals.Count;
-                        if (opv == "sum") result = vals.Sum();
-                        else if (opv == "average") result = vals.Count > 0 ? vals.Average() : 0;
-                        else if (opv == "max") result = vals.Count > 0 ? vals.Max() : 0;
-                        else if (opv == "min") result = vals.Count > 0 ? vals.Min() : 0;
-                        else if (opv == "count") result = countNum;
+                        if (!resp.IsSuccessStatusCode) throw new Exception("Gemini HTTP " + code);
+                        var raw = await resp.Content.ReadAsStringAsync();
+                        var result = js.DeserializeObject(raw) as Dictionary<string, object>;
+                        if (result == null) throw new Exception("תגובה לא תקינה מ-Gemini");
+                        return result;
                     }
-                    return new { ok = true, action = "compute", path = path, column = column, op = opv, result = result, countNum = countNum };
-                }
-
-                if (action == "sort")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    using (var wb = new XLWorkbook(path))
-                    {
-                        var ws2 = GetOrCreateWorksheet(wb, req.sheet);
-                        var used = ws2.RangeUsed();
-                        if (used == null) return new { ok = false, error = "אין נתונים למיין." };
-                        int colIdx;
-                        try { colIdx = XLHelper.GetColumnNumberFromLetter(column) - used.FirstColumn().ColumnNumber() + 1; } catch { colIdx = 1; }
-                        var sortOrder = (req.order == "desc") ? XLSortOrder.Descending : XLSortOrder.Ascending;
-                        used.Sort(colIdx, sortOrder);
-                        wb.Save();
-                    }
-                    Console.WriteLine("📊 מוין לפי עמודה " + column + ": " + path);
-                    return new { ok = true, action = "sort", path = path, column = column, order = req.order };
-                }
-
-                if (action == "findDuplicates")
-                {
-                    if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
-                    var counts = new Dictionary<string, int>();
-                    using (var wb = new XLWorkbook(path))
-                    {
-                        var ws2 = GetOrCreateWorksheet(wb, req.sheet);
-                        foreach (var c in ws2.Column(column).CellsUsed())
-                        {
-                            string s = c.GetString();
-                            if (string.IsNullOrWhiteSpace(s)) continue;
-                            if (!counts.ContainsKey(s)) counts[s] = 0;
-                            counts[s]++;
-                        }
-                    }
-                    var dups = counts.Where(kv => kv.Value > 1).Select(kv => new { value = kv.Key, count = kv.Value }).ToList();
-                    return new { ok = true, action = "findDuplicates", path = path, column = column, duplicates = dups };
-                }
-
-                if (action != "append")
-                {
-                    using (var wb = new XLWorkbook())
-                    {
-                        string sheetName = string.IsNullOrWhiteSpace(req.sheet) ? "Sheet1" : req.sheet;
-                        wb.Worksheets.Add(sheetName);
-                        wb.SaveAs(path);
-                    }
-                    Console.WriteLine("📊 נוצר קובץ אקסל ריק: " + path);
-                    return new { ok = true, action = "create", path = path };
-                }
-                else
-                {
-                    XLWorkbook wb; IXLWorksheet ws;
-                    bool existed = File.Exists(path);
-                    if (existed) { wb = new XLWorkbook(path); ws = GetOrCreateWorksheet(wb, req.sheet); }
-                    else { wb = new XLWorkbook(); ws = wb.Worksheets.Add(string.IsNullOrWhiteSpace(req.sheet) ? "Sheet1" : req.sheet); }
-
-                    int startRow = 1;
-                    try { var lastUsed = ws.LastRowUsed(); if (lastUsed != null) startRow = lastUsed.RowNumber() + 1; } catch { }
-
-                    int added = 0;
-                    if (rows != null)
-                    {
-                        for (int r = 0; r < rows.Count; r++)
-                        {
-                            var rowData = rows[r];
-                            for (int c = 0; c < rowData.Count; c++) ws.Cell(startRow + r, c + 1).Value = rowData[c];
-                            added++;
-                        }
-                    }
-                    wb.SaveAs(path);
-                    wb.Dispose();
-                    Console.WriteLine("📊 נוספו " + added + " שורות לקובץ אקסל: " + path + (existed ? " (קיים)" : " (חדש)"));
-                    return new { ok = true, action = "append", path = path, rowsAdded = added, wasExisting = existed };
                 }
             }
-            catch (Exception ex) { return new { ok = false, error = "שגיאת אקסל: " + ex.Message }; }
+            finally { ApiGate.Release(); }
         }
-
-        static object ExcelRead(string path, string range, string column, string sheet = "")
+        static async Task<List<float[]>> EmbedBatch(List<string> texts)
         {
-            if (string.IsNullOrWhiteSpace(path)) return new { ok = false, error = "חסר נתיב לקובץ" };
-            if (!IsAllowed(path)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
-            if (!File.Exists(path)) return new { ok = false, error = "הקובץ לא קיים." };
+            var outv = new List<float[]>();
+            for (int i = 0; i < texts.Count; i += 50)
+            {
+                var slice = texts.Skip(i).Take(50).ToList(); var reqs = new List<object>();
+                foreach (var t in slice) reqs.Add(new Dictionary<string, object> { { "model", "models/" + EmbedModel }, { "content", new Dictionary<string, object> { { "parts", new object[] { new Dictionary<string, object> { { "text", t } } } } } } });
+                var root = await Post(ApiBase + EmbedModel + ":batchEmbedContents", new Dictionary<string, object> { { "requests", reqs } });
+                foreach (var e in (object[])root["embeddings"]) { var vals = (object[])((Dictionary<string, object>)e)["values"]; var arr = new float[vals.Length]; for (int k = 0; k < vals.Length; k++) arr[k] = Convert.ToSingle(vals[k]); outv.Add(arr); }
+            }
+            return outv;
+        }
+        static List<KeyValuePair<string, string>> ParseHistory(Dictionary<string, object> data)
+        {
+            var result = new List<KeyValuePair<string, string>>();
             try
             {
-                using (var wb = new XLWorkbook(path))
+                if (data != null && data.ContainsKey("history") && data["history"] is object[] arr)
                 {
-                    var ws = GetOrCreateWorksheet(wb, sheet);
-
-                    var result = new List<List<string>>();
-                    if (!string.IsNullOrWhiteSpace(column))
+                    foreach (var item in arr)
                     {
-                        var colCells = ws.Column(column).CellsUsed();
-                        foreach (var c in colCells) result.Add(new List<string> { c.GetString() });
-                    }
-                    else if (!string.IsNullOrWhiteSpace(range))
-                    {
-                        var rng = ws.Range(range);
-                        foreach (var r in rng.Rows())
-                        {
-                            var rowVals = new List<string>();
-                            foreach (var c in r.Cells()) rowVals.Add(c.GetString());
-                            result.Add(rowVals);
-                        }
-                    }
-                    else
-                    {
-                        var used = ws.RangeUsed();
-                        if (used != null)
-                            foreach (var r in used.Rows())
-                            {
-                                var rowVals = new List<string>();
-                                foreach (var c in r.Cells()) rowVals.Add(c.GetString());
-                                result.Add(rowVals);
-                            }
-                    }
-                    int? charCount = (result.Count == 1 && result[0].Count == 1) ? result[0][0].Length : (int?)null;
-                    return new { ok = true, path = path, rows = result, charCount = charCount };
-                }
-            }
-            catch (Exception ex) { return new { ok = false, error = "שגיאת אקסל: " + ex.Message }; }
-        }
-
-        static object FsPlan(string source, string dest, string pattern, string op, string dateHint = "", string newName = "", string time = "")
-        {
-            if (op == "scheduleOpen")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב לקובץ ההפעלה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
-                if (!File.Exists(source)) return new { ok = false, error = "הקובץ לא קיים: " + source };
-                TimeSpan ts;
-                if (!TimeSpan.TryParse(time, out ts)) return new { ok = false, error = "פורמט שעה לא תקין. נא HH:mm." };
-                DateTime target = DateTime.Today.Add(ts);
-                bool tomorrow = false;
-                if (target <= DateTime.Now) { target = target.AddDays(1); tomorrow = true; }
-                return new { ok = true, op = "scheduleOpen", source = source, targetTime = target.ToString("dd/MM/yyyy HH:mm"), tomorrow = tomorrow };
-            }
-            if (op == "open")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב לקובץ ההפעלה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
-                if (!File.Exists(source)) return new { ok = false, error = "הקובץ לא קיים: " + source };
-                return new { ok = true, op = "open", source = source };
-            }
-            if (op == "mkdir")
-            {
-                if (string.IsNullOrWhiteSpace(dest)) return new { ok = false, error = "חסר נתיב לתיקייה החדשה" };
-                if (!IsAllowed(dest)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-                bool already = Directory.Exists(dest);
-                return new { ok = true, op = "mkdir", dest = dest, already = already };
-            }
-            if (op == "rename")
-            {
-                if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(newName)) return new { ok = false, error = "חסר נתיב או שם חדש" };
-                if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-                bool isDir = Directory.Exists(source); bool isFile = File.Exists(source);
-                if (!isDir && !isFile) return new { ok = false, error = "הקובץ/התיקייה לא קיימים: " + source };
-                string parentDir = Path.GetDirectoryName(source);
-                string newPath = Path.Combine(parentDir ?? "", newName);
-                if (!IsAllowed(newPath)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-                bool targetExists = Directory.Exists(newPath) || File.Exists(newPath);
-                return new { ok = true, op = "rename", source = source, newPath = newPath, targetExists = targetExists };
-            }
-            if (op == "delete")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב למחיקה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-                bool isDir = Directory.Exists(source); bool isFile = File.Exists(source);
-                if (!isDir && !isFile) return new { ok = false, error = "הקובץ/התיקייה לא קיימים: " + source };
-                long size = 0; int fileCount = 0;
-                try
-                {
-                    if (isFile) { size = new FileInfo(source).Length; fileCount = 1; }
-                    else { var all = Directory.GetFiles(source, "*", SearchOption.AllDirectories); fileCount = all.Length; foreach (var f in all) { try { size += new FileInfo(f).Length; } catch { } } }
-                }
-                catch { }
-                return new { ok = true, op = "delete", source = source, isDir = isDir, fileCount = fileCount, size = Human(size) };
-            }
-
-            if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(dest)) return new { ok = false, error = "חסר מקור או יעד" };
-            source = ResolveSourceWithDateHint(source, dateHint);
-            if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-            if (!IsAllowed(dest)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-            if (!Directory.Exists(source)) return new { ok = false, error = "תיקיית המקור לא קיימת ולא נמצאה תיקייה תואמת לתאריך: " + source };
-            if (string.IsNullOrWhiteSpace(pattern)) pattern = "*";
-            var files = Directory.GetFiles(source, pattern, SearchOption.TopDirectoryOnly);
-            bool usedRecursive = false;
-            if (files.Length == 0)
-            {
-                Console.WriteLine("[אבחון] 0 קבצים ישירות ב-" + source + ". תוכן התיקייה:");
-                try
-                {
-                    foreach (var sub in Directory.GetDirectories(source)) Console.WriteLine("[אבחון]   [תיקייה] " + Path.GetFileName(sub));
-                    foreach (var fl in Directory.GetFiles(source)) Console.WriteLine("[אבחון]   [קובץ] " + Path.GetFileName(fl));
-                }
-                catch (Exception ex) { Console.WriteLine("[אבחון] שגיאה בסריקה: " + ex.Message); }
-                var recursiveFiles = Directory.GetFiles(source, pattern, SearchOption.AllDirectories);
-                Console.WriteLine("[אבחון] בחיפוש רקורסיבי (כולל תת-תיקיות) נמצאו " + recursiveFiles.Length + " קבצים.");
-                if (recursiveFiles.Length > 0) { files = recursiveFiles; usedRecursive = true; }
-            }
-            long size2 = 0; var names = new List<string>(); foreach (var f in files) { try { size2 += new FileInfo(f).Length; } catch { } names.Add(Path.GetFileName(f)); }
-            return new { ok = true, op = (op == "move" ? "move" : "copy"), count = files.Length, size = Human(size2), source = source, dest = dest, destExists = Directory.Exists(dest), sample = names.Take(20).ToList(), recursive = usedRecursive };
-        }
-        static void CopyDirectoryRecursive(string sourceDir, string destDir, bool move, ref int done, ref int skipped, List<string> errors)
-        {
-            Directory.CreateDirectory(destDir);
-            foreach (var f in Directory.GetFiles(sourceDir))
-            {
-                lock (FsProgressLock) { FsProgressCurrentFile = Path.GetFileName(f); }
-                string target = Path.Combine(destDir, Path.GetFileName(f));
-                try { if (File.Exists(target)) { skipped++; } else { if (move) File.Move(f, target); else File.Copy(f, target); done++; } }
-                catch (Exception e) { errors.Add(Path.GetFileName(f) + ": " + e.Message); }
-                lock (FsProgressLock) { FsProgressDone = done + skipped; }
-            }
-            foreach (var sub in Directory.GetDirectories(sourceDir))
-                CopyDirectoryRecursive(sub, Path.Combine(destDir, Path.GetFileName(sub)), move, ref done, ref skipped, errors);
-        }
-
-        static object FsExecute(string source, string dest, string pattern, string op, string dateHint = "", string newName = "", string time = "")
-        {
-            if (op == "scheduleOpen")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב לקובץ ההפעלה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
-                if (!File.Exists(source)) return new { ok = false, error = "הקובץ לא קיים: " + source };
-                TimeSpan ts;
-                if (!TimeSpan.TryParse(time, out ts)) return new { ok = false, error = "פורמט שעה לא תקין." };
-                DateTime target = DateTime.Today.Add(ts);
-                if (target <= DateTime.Now) target = target.AddDays(1);
-                lock (ScheduledTasksLock) { ScheduledTasks.Add(new ScheduledTask { Path = source, RunAt = target, Done = false }); }
-                Console.WriteLine("⏰ תוזמנה פתיחת תוכנה: " + source + " ב-" + target.ToString("dd/MM/yyyy HH:mm"));
-                return new { ok = true, op = "scheduleOpen", source = source, targetTime = target.ToString("dd/MM/yyyy HH:mm") };
-            }
-            if (op == "open")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב לקובץ ההפעלה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "הנתיב מחוץ לתיקיות המותרות." };
-                if (!File.Exists(source)) return new { ok = false, error = "הקובץ לא קיים: " + source };
-                try
-                {
-                    LaunchProgram(source);
-                    Console.WriteLine("🚀 נפתחה תוכנה: " + source);
-                    return new { ok = true, op = "open", source = source };
-                }
-                catch (Exception ex) { return new { ok = false, error = ex.Message }; }
-            }
-            if (op == "mkdir")
-            {
-                if (string.IsNullOrWhiteSpace(dest)) return new { ok = false, error = "חסר נתיב לתיקייה החדשה" };
-                if (!IsAllowed(dest)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-                try { Directory.CreateDirectory(dest); Console.WriteLine("📁 נוצרה תיקייה: " + dest); return new { ok = true, op = "mkdir", dest = dest }; }
-                catch (Exception ex) { return new { ok = false, error = ex.Message }; }
-            }
-            if (op == "rename")
-            {
-                if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(newName)) return new { ok = false, error = "חסר נתיב או שם חדש" };
-                if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-                try
-                {
-                    bool isDir = Directory.Exists(source); bool isFile = File.Exists(source);
-                    if (!isDir && !isFile) return new { ok = false, error = "הקובץ/התיקייה לא קיימים." };
-                    string parentDir = Path.GetDirectoryName(source);
-                    string newPath = Path.Combine(parentDir ?? "", newName);
-                    if (!IsAllowed(newPath)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-                    if (Directory.Exists(newPath) || File.Exists(newPath)) return new { ok = false, error = "כבר קיים קובץ/תיקייה בשם הזה." };
-                    if (isDir) Directory.Move(source, newPath); else File.Move(source, newPath);
-                    Console.WriteLine("✏️ שונה שם: " + source + " -> " + newPath);
-                    return new { ok = true, op = "rename", newPath = newPath };
-                }
-                catch (Exception ex) { return new { ok = false, error = ex.Message }; }
-            }
-            if (op == "delete")
-            {
-                if (string.IsNullOrWhiteSpace(source)) return new { ok = false, error = "חסר נתיב למחיקה" };
-                if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-                try
-                {
-                    bool isDir = Directory.Exists(source); bool isFile = File.Exists(source);
-                    if (!isDir && !isFile) return new { ok = false, error = "הקובץ/התיקייה לא קיימים." };
-                    Directory.CreateDirectory(TrashDir);
-                    string baseName = Path.GetFileName(source.TrimEnd('\\', '/'));
-                    string trashTarget = Path.Combine(TrashDir, DateTime.Now.ToString("yyyyMMdd_HHmmss_") + baseName);
-                    if (isDir) Directory.Move(source, trashTarget); else File.Move(source, trashTarget);
-                    try { File.AppendAllText(DeleteAuditPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " | נמחק (הועבר לפח): " + source + " | פח: " + trashTarget + "\n", new UTF8Encoding(false)); } catch { }
-                    Console.WriteLine("🗑️ הועבר לפח: " + source + " -> " + trashTarget);
-                    return new { ok = true, op = "delete", trashPath = trashTarget };
-                }
-                catch (Exception ex) { return new { ok = false, error = ex.Message }; }
-            }
-
-            if (string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(dest)) return new { ok = false, error = "חסר מקור או יעד" };
-            source = ResolveSourceWithDateHint(source, dateHint);
-            if (!IsAllowed(source)) return new { ok = false, error = "המקור מחוץ לתיקיות המותרות." };
-            if (!IsAllowed(dest)) return new { ok = false, error = "היעד מחוץ לתיקיות המותרות." };
-            if (!Directory.Exists(source)) return new { ok = false, error = "המקור לא קיים." };
-            if (string.IsNullOrWhiteSpace(pattern)) pattern = "*";
-            Directory.CreateDirectory(dest); bool move = op == "move";
-            var topFiles = Directory.GetFiles(source, pattern, SearchOption.TopDirectoryOnly);
-
-            if (topFiles.Length == 0 && Directory.GetDirectories(source).Length > 0)
-            {
-                // אין קבצים ישירות אבל יש תת-תיקיות — נעתיק את כל העץ (כולל התת-תיקיות עם המבנה שלהן)
-                int totalCount = 0; try { totalCount = Directory.GetFiles(source, pattern, SearchOption.AllDirectories).Length; } catch { }
-                lock (FsProgressLock) { FsProgressDone = 0; FsProgressTotal = totalCount; FsProgressCurrentFile = ""; }
-                int done = 0, skipped = 0; var errors = new List<string>();
-                CopyDirectoryRecursive(source, dest, move, ref done, ref skipped, errors);
-                lock (FsProgressLock) { FsProgressDone = totalCount; FsProgressCurrentFile = ""; }
-                Console.WriteLine("🗂️ " + (move ? "הועברו " : "הועתקו ") + done + " קבצים (כולל תת-תיקיות)");
-                return new { ok = true, op = (move ? "move" : "copy"), done = done, skipped = skipped, errors = errors, total = totalCount, recursive = true };
-            }
-
-            lock (FsProgressLock) { FsProgressDone = 0; FsProgressTotal = topFiles.Length; FsProgressCurrentFile = ""; }
-            int done2 = 0, skipped2 = 0; var errors2 = new List<string>();
-            foreach (var f in topFiles)
-            {
-                lock (FsProgressLock) { FsProgressCurrentFile = Path.GetFileName(f); }
-                string target = Path.Combine(dest, Path.GetFileName(f));
-                try { if (File.Exists(target)) { skipped2++; continue; } if (move) File.Move(f, target); else File.Copy(f, target); done2++; }
-                catch (Exception e) { errors2.Add(Path.GetFileName(f) + ": " + e.Message); }
-                lock (FsProgressLock) { FsProgressDone = done2 + skipped2; }
-            }
-            lock (FsProgressLock) { FsProgressDone = topFiles.Length; FsProgressCurrentFile = ""; }
-            Console.WriteLine("🗂️ " + (move ? "הועברו " : "הועתקו ") + done2);
-            return new { ok = true, op = (move ? "move" : "copy"), done = done2, skipped = skipped2, errors = errors2, total = topFiles.Length };
-        }
-
-        static void LaunchProgram(string path)
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });
-        }
-
-        static void ScheduledTasksLoop()
-        {
-            while (true)
-            {
-                try
-                {
-                    List<ScheduledTask> due;
-                    lock (ScheduledTasksLock) { due = ScheduledTasks.Where(t => !t.Done && DateTime.Now >= t.RunAt).ToList(); }
-                    foreach (var task in due)
-                    {
-                        try
-                        {
-                            LaunchProgram(task.Path);
-                            Console.WriteLine("⏰🚀 נפתחה תוכנה מתוזמנת: " + task.Path + " (יעד: " + task.RunAt.ToString("dd/MM HH:mm") + ")");
-                        }
-                        catch (Exception ex) { Console.WriteLine("⚠️ שגיאה בפתיחת תוכנה מתוזמנת (" + task.Path + "): " + ex.Message); }
-                        lock (ScheduledTasksLock) { task.Done = true; }
+                        var d = item as Dictionary<string, object>;
+                        if (d == null) continue;
+                        string role = Str(d, "role"); string text = Str(d, "text");
+                        if (string.IsNullOrWhiteSpace(text)) continue;
+                        role = (role == "assistant" || role == "model") ? "model" : "user";
+                        result.Add(new KeyValuePair<string, string>(role, Limit(text, 6000)));
                     }
                 }
+            }
+            catch { }
+            if (result.Count > HistoryLimit) result = result.Skip(result.Count - HistoryLimit).ToList(); // 20 turns stored locally
+            return result;
+        }
+
+        static async Task<string> Chat(string userPrompt, List<KeyValuePair<string, string>> history = null)
+        {
+            var contents = new List<object>();
+            if (history != null)
+                foreach (var h in history)
+                    contents.Add(new Dictionary<string, object> { { "role", h.Key }, { "parts", new object[] { new Dictionary<string, object> { { "text", h.Value } } } } });
+            contents.Add(new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] { new Dictionary<string, object> { { "text", userPrompt } } } } });
+            var body = new Dictionary<string, object> {
+                { "systemInstruction", new Dictionary<string, object> { { "parts", new object[] { new Dictionary<string, object> { { "text", SysPrompt } } } } } },
+                { "contents", contents.ToArray() } };
+            return ReadText(await Post(ApiBase + ChatModel + ":generateContent", body));
+        }
+        static async Task<string> DescribeImage(byte[] bytes, string mime, string prompt)
+        {
+            if (!VisionApproved) throw new Exception("ניתוח תמונות אינו מאושר");
+            string b64 = Convert.ToBase64String(bytes);
+            var body = new Dictionary<string, object> { { "contents", new object[] { new Dictionary<string, object> { { "role", "user" }, { "parts", new object[] {
+                new Dictionary<string, object> { { "text", prompt } }, new Dictionary<string, object> { { "inlineData", new Dictionary<string, object> { { "mimeType", mime }, { "data", b64 } } } } } } } } } };
+            return ReadText(await Post(ApiBase + ChatModel + ":generateContent", body));
+        }
+        static string ReadText(Dictionary<string, object> root)
+        {
+            object v;
+            var cands = root != null && root.TryGetValue("candidates", out v) ? v as object[] : null;
+            if (cands == null || cands.Length == 0) throw new Exception("Gemini לא החזיר מועמד לתשובה (ייתכן סינון תוכן)");
+            var c0 = cands[0] as Dictionary<string, object>;
+            var content = c0 != null && c0.TryGetValue("content", out v) ? v as Dictionary<string, object> : null;
+            var parts = content != null && content.TryGetValue("parts", out v) ? v as object[] : null;
+            var sb = new StringBuilder();
+            if (parts != null) foreach (var p in parts)
+            {
+                var pd = p as Dictionary<string, object>;
+                if (pd == null || (pd.TryGetValue("thought", out v) && v is bool && (bool)v)) continue;
+                if (pd.TryGetValue("text", out v)) sb.Append(v as string);
+            }
+            if (sb.Length == 0) throw new Exception("Gemini לא החזיר טקסט. סיבת סיום: " + (Str(c0, "finishReason") ?? "לא ידועה"));
+            return sb.ToString().Trim();
+        }
+        static double Cosine(float[] a, float[] b) { if (a == null || b == null || a.Length != b.Length) return 0; double dot = 0, na = 0, nb = 0; for (int i = 0; i < a.Length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return (na == 0 || nb == 0) ? 0 : dot / (Math.Sqrt(na) * Math.Sqrt(nb)); }
+        static string MimeFor(string ext) { ext = ext.ToLowerInvariant(); if (ext == ".png") return "image/png"; if (ext == ".gif") return "image/gif"; if (ext == ".webp") return "image/webp"; if (ext == ".bmp") return "image/bmp"; return "image/jpeg"; }
+        static void LoadDotEnv()
+        {
+            string dir = BaseDir;
+            for (int up = 0; up < 5; up++)
+            {
+                string p = Path.Combine(dir, ".env");
+                if (File.Exists(p)) { foreach (var line in File.ReadAllLines(p)) { string t = line.Trim(); if (t.Length == 0 || t.StartsWith("#")) continue; int eq = t.IndexOf('='); if (eq <= 0) continue; string k = t.Substring(0, eq).Trim(), v = t.Substring(eq + 1).Trim(); if (Environment.GetEnvironmentVariable(k) == null) Environment.SetEnvironmentVariable(k, v); } Console.WriteLine("נטען .env מ: " + p); return; }
+                var parent = Directory.GetParent(dir); if (parent == null) break; dir = parent.FullName;
+            }
+        }
+    }
+}
