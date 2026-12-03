@@ -126,7 +126,7 @@ box.innerHTML='הבנתי שאתה רוצה למחוק את עמודה '+esc(pla
 box.innerHTML='הבנתי שאתה רוצה: כל תא בעמודה '+esc(plan.column)+' עם '+esc(plan.maxLength)+' תווים ומעלה, יקוצר ל-'+esc(plan.targetLength)+' תווים.<br>'+esc(plan.affected)+' תאים יושפעו.<br>קובץ: '+esc(plan.path);
 }else if(plan.action==='format'){
 box.innerHTML='הבנתי שאתה רוצה לעצב את הטווח '+esc(plan.range)+(plan.bold?' (הדגשה)':'')+(esc(plan.color)?(' (צבע #'+esc(plan.color)+')'):'')+'<br>קובץ: '+esc(plan.path);
-}else if(plan.action==='columnWidth'){
+}else if(plan.action==='columnWidth'){ 
 box.innerHTML='הבנתי שאתה רוצה לשנות את רוחב עמודה '+esc(plan.column)+' ל-'+esc(plan.width)+'<br>קובץ: '+esc(plan.path);
 }else if(plan.action==='freezeHeader'){
 box.innerHTML='הבנתי שאתה רוצה להקפיא את שורת הכותרת (שורה 1)<br>קובץ: '+esc(plan.path);
