@@ -1,23 +1,12 @@
-תיקון 1
-לחץ Ctrl+F וחפש:
-bool action = Regex.IsMatch
+Madrich AI V2
 
+סוכן אישי
 
-שנה רק את תחילת השורה ל:
-bool isAction = Regex.IsMatch
+תזכור: כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
 
+נשמר בזיכרון המקומי: כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
+ נשמר באופן קבוע · 0 קריאות API
 
-חשוב להשאיר את כל המשך השורה כפי שהוא.
-תיקון 2
-חפש את השורה הבאה:
-if (!followup && (isQuestion || !action || !(maybeFile || maybeMail || maybeSql))) return new { kind = "none" };
+מה אתה זוכר על TEST-300?
 
-
-והחלף אותה בשורה הזאת:
-if (!followup && (isQuestion || !isAction || !(maybeFile || maybeMail || maybeSql))) return new { kind = "none" };
-
-
-לאחר התיקון
-- שמור באמצעות Ctrl+S.
-- בצע קומפילציה באמצעות Ctrl+Shift+B.
-- אם אין שגיאות, הפעל באמצעות F5.
+כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
