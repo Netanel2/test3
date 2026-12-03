@@ -1,87 +1,103 @@
+<script>
+if(window.marked){marked.setOptions({breaks:true,gfm:true});}
+var q=document.getElementById('q'),drop=document.getElementById('drop'),fi=document.getElementById('fi');
+var learnMode=false;
+var chatHistory=[];
+var busy=false;
+try{var saved=JSON.parse(localStorage.getItem('madrich-history-v2')||'[]');if(Array.isArray(saved))chatHistory=saved.filter(function(x){return x&&(x.role==='user'||x.role==='model')&&typeof x.text==='string';}).slice(-40);}catch(e){}
+function rememberTurn(t,a){chatHistory.push({role:'user',text:t.slice(0,4000)});chatHistory.push({role:'model',text:a.slice(0,6000)});chatHistory=chatHistory.slice(-40);try{localStorage.setItem('madrich-history-v2',JSON.stringify(chatHistory));}catch(e){console.warn('Local history could not be saved');}}
+function clearHistory(){if(busy)return;if(!confirm('למחוק את היסטוריית השיחה המקומית? ידע שנלמד במפורש לא יימחק.'))return;chatHistory=[];try{localStorage.removeItem('madrich-history-v2');}catch(e){}document.getElementById('chat').textContent='';}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\x22/g,'&quot;').replace(/'/g,'&#39;');}
 
-        const string HTML_PAGE = @"<!DOCTYPE html>
-<html lang='he' dir='rtl'><head><meta charset='UTF-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<title>מרכז המדריכים</title><style>
-*{box-sizing:border-box}html,body{margin:0;height:100%}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#0d0f14;color:#e7ecf3;display:flex;flex-direction:column;height:100vh}
-header{padding:12px 22px;border-bottom:1px solid #262c39;display:flex;align-items:center;justify-content:space-between;gap:12px}
-header .t{font-size:19px;font-weight:600}
-header .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.stats{font-size:12.5px;color:#8b93a4}.stats b{color:#c8a45e}
-.btn{border:1px solid #8a7440;color:#c8a45e;background:rgba(200,164,94,.1);padding:8px 14px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
-.btn.on{background:#c8a45e;color:#0d0f14}
-main{flex:1;overflow-y:auto;padding:24px}.wrap{max-width:800px;margin:0 auto}
-.msg{margin-bottom:18px;line-height:1.7}.who{font-size:12px;color:#8b93a4;margin-bottom:4px}
-.bubble{background:#141821;border:1px solid #262c39;border-radius:12px;padding:12px 15px;white-space:pre-wrap;word-wrap:break-word}
-.me .bubble{background:#1b202b}.sys .bubble{background:rgba(46,160,67,.08);border-color:rgba(46,160,67,.4)}
-.learn .bubble{background:rgba(200,164,94,.08);border-color:#8a7440}
-.src{margin-top:8px;font-size:12px;color:#c8a45e}
-.banner{max-width:800px;margin:0 auto 12px;padding:10px 14px;border-radius:10px;background:rgba(200,164,94,.12);border:1px solid #8a7440;color:#c8a45e;font-size:13.5px;display:none}
-.banner.show{display:block}
-footer{border-top:1px solid #262c39;padding:14px;background:#0f1219}
-.row{max-width:800px;margin:0 auto;display:flex;gap:10px}
-textarea{flex:1;background:#141821;color:#e7ecf3;border:1px solid #262c39;border-radius:10px;padding:11px;font-family:inherit;font-size:15px;resize:none}
-button.send{background:#c8a45e;color:#0d0f14;border:none;border-radius:10px;padding:0 22px;font-weight:700;cursor:pointer}
-#drop{position:fixed;inset:0;background:rgba(13,15,20,.92);z-index:50;display:none;align-items:center;justify-content:center;color:#c8a45e;font-size:24px;font-weight:700;border:3px dashed #c8a45e}
-#drop.show{display:flex}
-.bubble h1,.bubble h2,.bubble h3{margin:.6em 0 .3em;color:#e7ecf3}
-.bubble h1{font-size:20px}.bubble h2{font-size:18px}.bubble h3{font-size:16px}
-.bubble p{margin:.5em 0}.bubble ul,.bubble ol{margin:.4em 0;padding-right:22px}
-.bubble li{margin:.25em 0}.bubble strong{color:#f0d79a}.bubble a{color:#c8a45e}
-.bubble code{background:#0d0f14;border:1px solid #2b3340;border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-size:13.5px;direction:ltr;display:inline-block}
-.codewrap{position:relative;margin:10px 0;direction:ltr}
-.codewrap pre{background:#0b0d12;border:1px solid #2b3340;border-radius:10px;padding:14px;overflow-x:auto;margin:0}
-.codewrap pre code{background:none;border:none;padding:0;font-family:Consolas,monospace;font-size:13.5px;line-height:1.6}
-.copybtn{position:absolute;top:8px;left:8px;background:#1b202b;color:#c8a45e;border:1px solid #8a7440;border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
-.copybtn:hover{background:#242b38}
-.confirm{background:rgba(200,164,94,.1);border:1px solid #8a7440;border-radius:10px;padding:12px;margin-top:6px}
-.confirm code{background:#0d0f14;border:1px solid #2b3340;border-radius:5px;padding:1px 6px;direction:ltr;display:inline-block;font-family:Consolas,monospace;font-size:12.5px}
-.cbtns{margin-top:10px;display:flex;gap:8px}
-.cbtns button{border:none;border-radius:8px;padding:7px 16px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13.5px}
-.cbtns .go{background:#c8a45e;color:#0d0f14}.cbtns .no{background:#1b202b;color:#8b93a4;border:1px solid #2b3340}
-.mail{border:1px solid #2b3340;border-radius:8px;padding:10px;margin-top:8px;background:#0d0f14}
-.mail .mh{font-weight:600;color:#e7ecf3}.mail .mm{font-size:12px;color:#8b93a4;margin:2px 0 6px}
-.mail .mp{font-size:13px;color:#c9d2de}.mail .unread{color:#c8a45e}
-.fsline{background:rgba(200,164,94,.1);border:1px solid #8a7440;border-radius:8px;padding:11px;margin-top:6px}
-#fsmodal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:none;align-items:center;justify-content:center}
-.fscard{background:#141821;border:1px solid #2b3340;border-radius:14px;padding:20px;width:min(680px,94%);max-height:88vh;overflow:auto}
-.fsin{width:100%;background:#0d0f14;color:#e7ecf3;border:1px solid #2b3340;border-radius:8px;padding:9px;font-family:Consolas,monospace;font-size:14px;direction:ltr;margin-top:4px}
-.fslbl{font-size:13px;color:#8b93a4;margin-top:12px;display:block}.fssec{border-top:1px solid #262c39;margin-top:18px;padding-top:14px}.fsout{margin-top:12px;font-size:13.5px}
-.tbl{border-collapse:collapse;margin-top:8px;direction:ltr}
-.tbl th,.tbl td{border:1px solid #2b3340;padding:4px 9px}.tbl th{background:#1b202b;color:#c8a45e}
-</style>
-</head><body>
-<header><div class='t'>📚 מרכז המדריכים</div>
-<div class='r'><span class='stats' id='stats'></span>
-<button class='btn' onclick='openFs()'>🗂️ קבצים</button>
-<button class='btn' onclick='clearHistory()'>נקה שיחה</button>
-<button class='btn' id='learnBtn' onclick='toggleLearn()'>🎓 מצב למידה</button>
-<button class='btn' onclick='pickFile()'>➕ העלה מדריך</button>
-<input type='file' id='fi' multiple style='display:none' accept='.txt,.md,.docx,.png,.jpg,.jpeg,.webp'></div></header>
-<main><div class='wrap'>
-<div class='banner' id='banner'>🎓 מצב למידה פעיל. כתוב שגיאה + פתרון ולחץ שלח. לחץ שוב לצאת.</div>
-<div id='chat'></div></div></main>
-<footer><div class='row'>
-<textarea id='q' rows='1' placeholder='שאל, בקש קבצים, או: תראה מיילים אחרונים / חפש מייל מ...'></textarea>
-<button class='send' id='sendBtn' onclick='send()'>שלח</button></div></footer>
-<div id='drop'>שחרר כאן כדי להעלות מדריך 📄</div>
+function stats(){fetch('/api/sources').then(function(r){return r.json();}).then(function(d){document.getElementById('stats').innerHTML=d.sources.length+' מדריכים · <b>'+d.chunks+'</b> קטעים';});}
+stats();
+fetch('/api/status').then(function(r){return r.json();}).then(function(j){var b=document.getElementById('banner');var note=document.createElement('div');note.className='stats';note.textContent=j.externalApproved?(j.internalContextApproved?'Gemini מאושר כולל הקשר פנימי; אין לשלוח מידע שלא אושר.':'Gemini מאושר לשאלות כלליות בלבד; אין להזין מידע פנימי.'):'מצב מקומי: אין פניות ל-Gemini.';b.parentNode.insertBefore(note,b);}).catch(function(){});
+function pickFile(){fi.click();}
+function toggleLearn(){learnMode=!learnMode;document.getElementById('learnBtn').classList.toggle('on',learnMode);document.getElementById('banner').classList.toggle('show',learnMode);q.placeholder=learnMode?'שגיאה + פתרון...':'שאל, בקש קבצים, או: תראה מיילים אחרונים / חפש מייל מ...';}
+function render(bubble,text){
+bubble.textContent='';var parts=String(text||'').split(/```/);
+parts.forEach(function(part,i){if(i%2===0){var span=document.createElement('span');span.textContent=part;bubble.appendChild(span);return;}
+var wrap=document.createElement('div');wrap.className='codewrap';var pre=document.createElement('pre');var code=document.createElement('code');code.textContent=part.replace(/^[a-zA-Z0-9_+-]*\r?\n/,'');pre.appendChild(code);wrap.appendChild(pre);
+var btn=document.createElement('button');btn.className='copybtn';btn.textContent='העתק';btn.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(code.textContent);else{var ta=document.createElement('textarea');ta.value=code.textContent;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}};wrap.appendChild(btn);bubble.appendChild(wrap);});}
+function add(who,text,cls){var w=document.getElementById('chat');var d=document.createElement('div');d.className='msg '+(cls||'');
+var wd=document.createElement('div');wd.className='who';wd.textContent=who;var b=document.createElement('div');b.className='bubble';b.textContent=text;
+d.appendChild(wd);d.appendChild(b);w.appendChild(d);document.querySelector('main').scrollTop=1e9;return d;}
+chatHistory.forEach(function(h){var d=add(h.role==='user'?'אתה':'עוזר',h.text,h.role==='user'?'me':'');if(h.role==='model')render(d.querySelector('.bubble'),h.text);});
+q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 
-<div id='fsmodal'><div class='fscard'>
-<div style='display:flex;justify-content:space-between;align-items:center'>
-<div style='font-size:18px;font-weight:700'>🗂️ כלי קבצים</div><button class='btn' onclick='closeFs()'>סגור ✕</button></div>
-<div class='fssec' style='border-top:none;margin-top:14px;padding-top:0'>
-<div style='font-weight:600;color:#c8a45e'>ניתוח / ספירה</div>
-<label class='fslbl'>נתיב תיקייה:</label><input class='fsin' id='fsSource' placeholder='C:\Test\Retro'>
-<label style='font-size:13px;color:#8b93a4;margin-top:8px;display:block'><input type='checkbox' id='fsRec'> כולל תת-תיקיות</label>
-<button class='btn' style='margin-top:12px' onclick='fsAnalyze()'>📊 נתח / ספור</button><div class='fsout' id='fsout'></div></div>
-<div class='fssec'>
-<div style='font-weight:600;color:#c8a45e'>העברה / העתקה</div>
-<label class='fslbl'>מ (מקור):</label><input class='fsin' id='fsMoveSrc' placeholder='C:\Test\Retro'>
-<label class='fslbl'>אל (יעד):</label><input class='fsin' id='fsDest' placeholder='C:\Test\Archive'>
-<label class='fslbl'>סינון:</label><input class='fsin' id='fsPattern' placeholder='*'>
-<label class='fslbl'>פעולה:</label><div style='margin-top:4px'>
-<label style='font-size:14px'><input type='radio' name='fsop' value='copy' checked> העתקה</label>
-<label style='font-size:14px;margin-right:16px'><input type='radio' name='fsop' value='move'> העברה</label></div>
-<button class='btn' style='margin-top:12px' onclick='fsPlanBtn()'>🔎 בדוק תוכנית</button><div class='fsout' id='fsout2'></div></div>
-</div></div>
+async function send(){if(busy)return;var t=q.value.trim();if(!t)return;q.value='';busy=true;document.getElementById('sendBtn').disabled=true;
+try{
+if(learnMode){add('לימוד',t,'me');var dl=add('מערכת','שומר...','learn');try{var r=await fetch('/api/learn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});var j=await r.json();dl.querySelector('.bubble').textContent=j.ok?'נלמד ונשמר מקומית ✓':'שגיאה: '+(j.error||'נכשל');if(j.ok)stats();}catch(e){dl.querySelector('.bubble').textContent='שגיאה: '+e.message;}return;}
+add('אתה',t,'me');var d=add('עוזר','חושב...');var b=d.querySelector('.bubble');
+try{var ir=await fetch('/api/intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,history:chatHistory})});var ij=await ir.json();if(ij.error)throw new Error(ij.error);
+if(ij.kind==='file'&&ij.op==='analyze')await showFileAnalyze(d,ij);
+else if(ij.kind==='file'&&ij.op==='search')await showFileSearch(d,ij);
+else if(ij.kind==='file'&&['rename','delete','mkdir','open','scheduleOpen'].indexOf(ij.op)>=0)await showFileOpConfirm(d,ij);
+else if(ij.kind==='excel'&&ij.action==='read')await showExcelRead(d,ij);
+else if(ij.kind==='excel'&&['compute','findDuplicates','columnStats'].indexOf(ij.action)>=0)await showExcelQuery(d,ij);
+else if(ij.kind==='excel'&&ij.action==='inspect')await showExcelInspect(d,ij);
+else if(ij.kind==='excel')await showExcelConfirm(d,ij);
+else if(ij.kind==='file')await showFileConfirm(d,ij);
+else if(ij.kind==='mail')await showMail(d,ij,t);
+else if(ij.kind==='sendmail')await showSendConfirm(d,ij);
+else if(ij.kind==='sqljob')await showSqlJob(d,ij);
+else if(ij.kind==='sqljobhistory')await showSqlJobHistory(d,ij,t);
+else if(ij.kind==='clarify'){render(b,ij.message||'נא לציין פרטים נוספים.');rememberTurn(t,b.textContent);return;}
+else {var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:t,history:chatHistory})});var j=await r.json();if(!j.answer)throw new Error(j.error||'אין תשובה');render(b,j.answer);if(j.sources&&j.sources.length){var src=document.createElement('div');src.className='src';src.textContent='מקורות שנמצאו: '+j.sources.join(' | ');d.appendChild(src);}rememberTurn(t,j.answer);if(j.learned)stats();return;}
+// Store visible tool result, not the model's proposed execution. Confirmation is still pending.
+rememberTurn(t,'[פעולה מקומית: '+ij.kind+'] '+(b.querySelector('.cbtns')?'ממתין לאישור, טרם בוצע. ':'')+b.textContent.slice(0,5000));
+}catch(e){b.textContent='שגיאה: '+e.message;}
+}finally{busy=false;document.getElementById('sendBtn').disabled=false;}}
+
+async function showMail(d,intent,question){var b=d.querySelector('.bubble');b.textContent=(intent.mode==='summarize'?'בודק ומסכם...':'קורא מ-Outlook...');
+var endpoint=intent.mode==='summarize'?'/api/mail/summarize':'/api/mail/read';
+var body=Object.assign({},intent,{question:question||intent.query});
+try{var r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
+if(!j.mails||!j.mails.length){b.textContent='לא נמצאו מיילים.';return;}
+b.textContent='';
+if(intent.mode==='summarize'&&j.summary){var sumEl=document.createElement('div');sumEl.style.marginBottom='10px';sumEl.style.fontWeight='600';sumEl.textContent=j.summary;b.appendChild(sumEl);
+var srcEl=document.createElement('div');srcEl.style.fontSize='12px';srcEl.style.color='#8b93a4';srcEl.style.marginBottom='8px';srcEl.textContent='מבוסס על '+j.mails.length+' מיילים:';b.appendChild(srcEl);}
+else{var head=document.createElement('div');head.textContent=(intent.query?('תוצאות עבור: '+intent.query):'המיילים האחרונים')+' ('+j.mails.length+'):';b.appendChild(head);}
+j.mails.forEach(function(m){
+var el=document.createElement('div');el.className='mail';
+var h=document.createElement('div');h.className='mh';h.textContent=m.subject;
+var meta=document.createElement('div');meta.className='mm';meta.textContent='מאת: '+m.from+' · '+m.date+(m.unread?' · לא נקרא':'');
+var pv=document.createElement('div');pv.className='mp';pv.textContent=m.preview;
+el.appendChild(h);el.appendChild(meta);el.appendChild(pv);b.appendChild(el);});
+}catch(e){b.textContent='שגיאה: '+e.message;}}
+
+async function showFileAnalyze(d,intent){var b=d.querySelector('.bubble');b.textContent='מנתח...';
+try{var r=await fetch('/api/fs/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:intent.source,recursive:false,dateHint:intent.dateHint})});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
+b.textContent='';
+var head=document.createElement('div');head.innerHTML='<b>'+esc(j.path)+'</b><br>סה\u05f4כ '+esc(j.total)+' קבצים · '+esc(j.totalSize);b.appendChild(head);
+if(j.types&&j.types.length){var tb=document.createElement('table');tb.className='tbl';var hr=tb.insertRow();['סוג','כמות','גודל'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+j.types.forEach(function(t){var row=tb.insertRow();[t.ext,String(t.count),t.size].forEach(function(v){var td=row.insertCell();td.textContent=v;});});b.appendChild(tb);}
+}catch(e){b.textContent='שגיאה: '+e.message;}}
+
+async function showFileSearch(d,intent){var b=d.querySelector('.bubble');b.textContent='מחפש...';
+try{var r=await fetch('/api/fs/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});var j=await r.json();
+if(!j.ok){b.textContent='⚠️ '+j.error;return;}
+if(!j.matches||!j.matches.length){b.textContent='לא נמצאו קבצים תואמים ל-""'+j.query+'"".';return;}
+b.textContent='';
+var head=document.createElement('div');head.style.marginBottom='6px';head.textContent='נמצאו '+j.count+' קבצים עבור ""'+j.query+'"":';b.appendChild(head);
+j.matches.forEach(function(m){var line=document.createElement('div');line.style.fontSize='13px';line.style.direction='ltr';line.style.textAlign='right';line.textContent=m;b.appendChild(line);});
+}catch(e){b.textContent='שגיאה: '+e.message;}}
+
+async function showFileOpConfirm(d,intent){var b=d.querySelector('.bubble');
+var plan;try{var r=await fetch('/api/fs/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(intent)});plan=await r.json();}catch(e){b.textContent='שגיאה: '+e.message;return;}
+if(!plan.ok){b.textContent='⚠️ '+plan.error;return;}
+b.textContent='';
+var box=document.createElement('div');box.className='confirm';
+if(intent.op==='mkdir'){
+box.innerHTML='הבנתי שאתה רוצה ליצור תיקייה חדשה:<br>'+esc(plan.dest)+(plan.already?'<br><span style=color:#e08a8a>שים לב: התיקייה כבר קיימת.</span>':'');
+}else if(intent.op==='rename'){
+box.innerHTML='הבנתי שאתה רוצה לשנות שם:<br>מ: '+esc(plan.source)+'<br>אל: '+esc(plan.newPath)+(plan.targetExists?'<br><span style=color:#e08a8a>שים לב: כבר קיים קובץ/תיקייה בשם הזה!</span>':'');
+}else if(intent.op==='delete'){
+box.innerHTML='הבנתי שאתה רוצה למחוק:<br>'+esc(plan.source)+'<br>('+esc(plan.fileCount)+' קבצים, '+esc(plan.size)+') — יועבר לפח פנימי, לא יימחק לצמיתות.';
+}else if(intent.op==='open'){
+box.innerHTML='הבנתי שאתה רוצה לפתוח את התוכנה:<br>'+esc(plan.source);
+}else if(intent.op==='scheduleOpen'){
+box.innerHTML='הבנתי שאתה רוצה לתזמן פתיחה:<br>'+esc(plan.source)+'<br>בשעה: <b>'+esc(plan.targetTime)+'</b>'+(plan.tomorrow?' (מחר, כי השעה כבר עברה היום)':'');
+}
