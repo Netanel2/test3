@@ -1,12 +1,2058 @@
-Madrich AI V2
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Toolkit</title>
+    <style>
+        :root {
+            --bg-main: #0c0d10;
+            --panel-bg: #15171c;
+            --panel-header-bg: #1b1e25;
+            --border-color: #262a33;
+            --text-main: #e8e9ed;
+            --text-muted: #8b8f9a;
+            --gold-main: #d4af6a;
+            --gold-hover: #b8954e;
+            --code-text: #9fd3c7;
+            --placeholder-color: #4b505b;
+            --success-color: #3fae8e;
+            --success-text: #04140f;
+            --error-color: #e53e3e;
+            --error-bg: #fff5f5;
+        }
 
-סוכן אישי
+        * {
+            box-sizing: border-box;
+        }
 
-תזכור: כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
+        body {
+            font-family: 'Segoe UI', Heebo, system-ui, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 32px 20px 60px;
+            direction: rtl;
+            text-align: right;
+            display: flex;
+            justify-content: center;
+        }
 
-נשמר בזיכרון המקומי: כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
- נשמר באופן קבוע · 0 קריאות API
+        .wrapper {
+            width: 100%;
+            max-width: 900px;
+        }
+        /* Header Style */
+        header {
+            margin-bottom: 24px;
+        }
 
-מה אתה זוכר על TEST-300?
+        .title-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
 
-כאשר מתקבלת שגיאת TEST-300 צריך לבדוק את הלוג של המערכת.
+        h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .gold-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--gold-main);
+            display: inline-block;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* Tabs System */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            gap: 16px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 4px;
+            font-size: 14px;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--gold-main);
+            border-bottom-color: var(--gold-main);
+            font-weight: 500;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Card Framework */
+        .card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background-color: var(--panel-header-bg);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .card-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Controls & Form Elements */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 4px 0 20px;
+        }
+
+        .checkbox-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-toggle input {
+            accent-color: var(--gold-main);
+            cursor: pointer;
+        }
+
+        .segment-control {
+            display: flex;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: var(--panel-bg);
+        }
+
+        .segment-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 14px;
+            font-size: 13px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .segment-btn.active {
+            background-color: var(--gold-main);
+            color: #1a1407;
+            font-weight: 600;
+        }
+
+        select {
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--gold-hover);
+        }
+
+        /* Text Input & Display Area */
+        textarea {
+            width: 100%;
+            height: 180px;
+            min-height: 160px;
+            background: transparent;
+            border: none;
+            padding: 16px;
+            color: var(--text-main);
+            font-family: SFMono-Regular, ui-monospace, 'JetBrains Mono', Menlo, monospace;
+            font-size: 14px;
+            direction: ltr;
+            text-align: left;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: var(--placeholder-color);
+        }
+
+        .out {
+            font-family: SFMono-Regular, ui-monospace, 'JetBrains Mono', Menlo, monospace;
+            color: var(--code-text);
+            direction: ltr;
+            text-align: left;
+            white-space: pre;
+            overflow-x: auto;
+            min-height: 62px;
+            padding: 16px;
+            background: transparent;
+        }
+
+        .out.wrap-soft {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        /* Action Buttons */
+        button.btn-main {
+            background-color: var(--gold-main);
+            color: #1a1407;
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 10px 22px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button.btn-main:hover {
+            background-color: var(--gold-hover);
+        }
+
+        button.btn-copy {
+            background-color: var(--gold-main);
+            color: #1a1407;
+            border: none;
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        button.btn-copy.copied {
+            background-color: var(--success-color);
+            color: var(--success-text);
+        }
+
+        /* Hint Box */
+        .hint-box {
+            background-color: var(--panel-header-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.65;
+            margin-bottom: 20px;
+        }
+
+        .hint-box strong {
+            color: var(--text-main);
+        }
+
+        .hint-box code {
+            font-family: SFMono-Regular, ui-monospace, monospace;
+            color: var(--code-text);
+            background: rgba(159, 211, 199, .08);
+            padding: 2px 7px;
+            border-radius: 6px;
+            direction: ltr;
+            display: inline-block;
+            font-size: 12px;
+        }
+
+        .hint-arrow {
+            color: var(--gold-main);
+            margin: 0 4px;
+            font-weight: bold;
+        }
+
+        /* Compare Grid Layout */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        /* סגנונות מיוחדים ללשונית תבניות */
+        .template-cat-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gold-main);
+            margin: 12px 0 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(212, 175, 106, 0.15);
+        }
+        .template-item-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            text-align: right;
+            padding: 8px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 7px;
+            transition: all 0.2s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+        .template-item-btn:hover {
+            background-color: var(--panel-header-bg);
+            color: var(--text-main);
+        }
+        .template-item-btn.active {
+            background-color: rgba(212, 175, 106, 0.1);
+            color: var(--gold-main);
+            font-weight: 500;
+        }
+        .param-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .param-field-group label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .param-field-group input {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+        .param-field-group input:focus {
+            border-color: var(--gold-main);
+        }
+
+        .compare-view {
+            background-color: #111317;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            font-family: SFMono-Regular, ui-monospace, monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.5;
+            min-height: 180px;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .diff-added {
+            background-color: rgba(63, 174, 142, 0.15);
+            color: #53cbaf;
+            text-decoration: none;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .diff-removed {
+            background-color: rgba(229, 62, 62, 0.15);
+            color: #f56565;
+            text-decoration: line-through;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .error-message {
+            display: none;
+            background-color: rgba(229, 62, 62, 0.1);
+            color: #f56565;
+            border: 1px solid #5a2020;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 26px;
+            color: #454a55;
+            font-size: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .compare-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+		        /* צביעת קוד דינמית (Syntax Highlighting) */
+        .hl-keyword { color: #ff79c6; font-weight: 600; } /* מילות מפתח - ורוד */
+        .hl-string  { color: #50fa7b; } /* ערכי טקסט בגרשיים - ירוק */
+        .hl-tag     { color: #ffb86c; } /* תגיות XML/HTML - כתום מוזהב */
+        .hl-attr    { color: #8be9fd; } /* שדות ותכונות - תכלת */
+        .hl-comment { color: #6272a4; font-style: italic; } /* הערות - אפור כחלחל */
+        .hl-number  { color: #bd93f9; } /* מספרים - סגול */
+
+        /* ============================================================
+           UX ENHANCEMENTS · אפקטים ומיקרו-אינטראקציות
+           הכל מקומי לחלוטין · אפס קריאות רשת · אפס ספריות חיצוניות
+           ============================================================ */
+
+        /* רקע אטמוספרי עדין עם זוהר זהב/טורקיז */
+        body {
+            background-color: var(--bg-main);
+            background-image:
+                radial-gradient(900px 520px at 88% -12%, rgba(212,175,106,0.06), transparent 60%),
+                radial-gradient(760px 620px at -12% 112%, rgba(159,211,199,0.045), transparent 55%);
+            background-attachment: fixed;
+        }
+
+        /* כניסה רכה של כל הממשק בטעינה */
+        .wrapper { animation: appReveal .55s cubic-bezier(.22,.61,.36,1) both; }
+        @keyframes appReveal {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* נקודת הזהב — נשימה עדינה */
+        .gold-dot { animation: goldPulse 2.8s ease-in-out infinite; }
+        @keyframes goldPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(212,175,106,0); transform: scale(1); }
+            50%      { box-shadow: 0 0 14px 2px rgba(212,175,106,.45); transform: scale(1.18); }
+        }
+
+        /* טאבים — קו תחתון מונפש שמחליק */
+        .tab-btn { position: relative; }
+        .tab-btn::after {
+            content: "";
+            position: absolute;
+            inset-inline: 0; bottom: -1px;
+            height: 2px; border-radius: 2px;
+            background: var(--gold-main);
+            transform: scaleX(0);
+            transition: transform .28s cubic-bezier(.4,0,.2,1);
+        }
+        .tab-btn.active::after { transform: scaleX(1); box-shadow: 0 0 10px rgba(212,175,106,.55); }
+        .tab-btn.active { border-bottom-color: transparent; }
+
+        /* תוכן טאב — כניסה עדינה בכל מעבר */
+        .tab-content.active { animation: tabIn .35s cubic-bezier(.22,.61,.36,1) both; }
+        @keyframes tabIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* כרטיסים — הרמה והדגשת מסגרת ב-hover, מסגרת זהב כשעובדים בתוכם */
+        .card {
+            transition: border-color .25s ease, box-shadow .3s ease, transform .25s ease;
+            box-shadow: 0 1px 0 rgba(255,255,255,.02) inset, 0 4px 18px -12px rgba(0,0,0,.7);
+        }
+        .card:hover {
+            border-color: #333949;
+            box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 14px 40px -20px rgba(0,0,0,.85);
+        }
+        .card:focus-within {
+            border-color: rgba(212,175,106,.5);
+            box-shadow: 0 0 0 1px rgba(212,175,106,.18), 0 14px 40px -22px rgba(0,0,0,.9);
+        }
+
+        /* שדות קלט — טבעת פוקוס זהב רכה */
+        textarea, .param-field-group input, select {
+            transition: box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+        }
+        textarea:focus { box-shadow: inset 0 0 0 1px rgba(212,175,106,.28); }
+        .param-field-group input:focus, select:focus { box-shadow: 0 0 0 3px rgba(212,175,106,.12); }
+
+        /* כפתור פעולה ראשי — גרדיאנט עדין + הרמה + זוהר */
+        button.btn-main {
+            background-image: linear-gradient(180deg, #ddbb78, var(--gold-main));
+        }
+        button.btn-main:hover { background-image: linear-gradient(180deg, #e3c486, var(--gold-hover)); }
+
+        button.btn-main, button.btn-copy {
+            position: relative; overflow: hidden;
+            transition: transform .12s ease, box-shadow .25s ease, background-color .2s ease, filter .2s ease;
+            box-shadow: 0 6px 16px -8px rgba(212,175,106,.55);
+        }
+        button.btn-main:hover, button.btn-copy:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px -8px rgba(212,175,106,.7);
+            filter: brightness(1.04);
+        }
+        button.btn-main:active, button.btn-copy:active {
+            transform: translateY(0) scale(.97);
+            box-shadow: 0 4px 10px -6px rgba(212,175,106,.5);
+        }
+        button.btn-copy.copied {
+            box-shadow: 0 0 0 3px rgba(63,174,142,.25), 0 8px 20px -8px rgba(63,174,142,.6);
+        }
+
+        /* גל לחיצה (Ripple) */
+        .ripple {
+            position: absolute; border-radius: 50%;
+            background: rgba(26,20,7,.35);
+            transform: scale(0); pointer-events: none;
+            animation: rippleAnim .55s ease-out;
+        }
+        @keyframes rippleAnim { to { transform: scale(2.6); opacity: 0; } }
+
+        /* segment + checkbox feedback */
+        .segment-btn { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+        .segment-btn.active { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+        .checkbox-toggle { transition: border-color .2s ease, background-color .2s ease, color .2s ease; }
+        .checkbox-toggle:hover { border-color: #333949; color: var(--text-main); }
+        .checkbox-toggle:has(input:checked) {
+            border-color: rgba(212,175,106,.45);
+            color: var(--text-main);
+            background-color: rgba(212,175,106,.06);
+        }
+
+        /* תיבות פלט — הבזק עדין כשנוצר תוכן חדש */
+        .out.flash, .compare-view.flash { animation: outFlash .9s ease-out; }
+        @keyframes outFlash {
+            0%   { background-color: rgba(212,175,106,.10); }
+            100% { background-color: transparent; }
+        }
+
+        /* פריטי תבניות — תזוזה עדינה ב-hover */
+        .template-item-btn { transition: background-color .18s ease, color .18s ease, padding-inline-start .18s ease; }
+        .template-item-btn:hover { padding-inline-start: 16px; }
+
+        /* פס גלילה מותאם לערכה הכהה */
+        * { scrollbar-width: thin; scrollbar-color: #2c313c transparent; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: #2c313c; border-radius: 8px;
+            border: 2px solid transparent; background-clip: content-box;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #3a4150; background-clip: content-box; }
+
+        /* טוסט הודעות צף */
+        #toastHost {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            display: flex; flex-direction: column; gap: 8px; z-index: 9999; pointer-events: none;
+        }
+        .toast {
+            background: var(--panel-header-bg);
+            border: 1px solid rgba(212,175,106,.35);
+            color: var(--text-main);
+            padding: 10px 16px; border-radius: 10px; font-size: 13px;
+            box-shadow: 0 16px 40px -16px rgba(0,0,0,.9);
+            display: flex; align-items: center; gap: 8px;
+            animation: toastIn .3s cubic-bezier(.22,.61,.36,1);
+        }
+        .toast .toast-ic { color: var(--success-color); font-weight: 700; }
+        .toast.leaving { animation: toastOut .3s ease forwards; }
+        @keyframes toastIn  { from { opacity:0; transform: translateY(12px) scale(.96);} to { opacity:1; transform: translateY(0) scale(1);} }
+        @keyframes toastOut { to { opacity:0; transform: translateY(12px) scale(.96);} }
+
+        /* פוקוס מקלדת ברור (נגישות) */
+        :focus-visible { outline: 2px solid var(--gold-main); outline-offset: 2px; border-radius: 4px; }
+
+        /* כיבוד העדפת תנועה מופחתת */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        /* תיקון רספונסיביות במסכים צרים — מונע גלישה אופקית בלשונית התבניות.
+           ה-!important נדרש כדי לגבור על סגנונות ה-inline שמוגדרים על הרשת. */
+        @media (max-width: 640px) {
+            body { padding-left: 14px; padding-right: 14px; }
+            #templates-tab .compare-grid { grid-template-columns: 1fr !important; }
+            #templates-tab .card[style*="max-height"] { max-height: 280px !important; }
+            /* שורות בונה השאילתה (נוצרות דינמית עם רשת 3 עמודות) — מיושרות לעמודה אחת */
+            #builderColumnsArea > div { grid-template-columns: 1fr !important; gap: 8px !important; }
+        }
+
+    
+#saved-sql-tab h2{font-size:20px;margin:0 0 8px;color:var(--text-main)} .lib-top,.lib-bottom,.lib-search{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px}.lib-top p,.lib-detail-head p{color:var(--text-muted);font-size:13px;margin:0 0 12px}.lib-search{background:var(--panel-bg);border:1px solid var(--border-color);border-radius:12px;padding:6px 12px}.lib-search input{flex:1;min-width:120px;background:transparent;border:0;color:var(--text-main);padding:12px;font-size:14px;outline:none}.lib-grid{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;align-items:start}.lib-side .card-header{padding:10px 12px}.lib-side #libCats,.lib-side #libList{padding:8px;max-height:320px;overflow:auto}.lib-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid transparent;background:transparent;color:var(--text-main);padding:11px 10px;text-align:right;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;overflow-wrap:anywhere}.lib-item:hover,.lib-item.active{background:rgba(212,175,106,.09);border-color:rgba(212,175,106,.25);color:var(--gold-main)}.lib-item small,.lib-bottom,.lib-detail small{color:var(--text-muted);font-size:12px}.lib-detail-head{padding:20px}.lib-detail-head small{display:inline-block;color:var(--gold-main);margin-bottom:10px}.lib-detail-head .controls{margin:0}.lib-dialog{width:min(680px,94vw);max-height:90vh;overflow:auto;background:var(--panel-bg);color:var(--text-main);border:1px solid var(--border-color);border-radius:16px;padding:24px;direction:rtl}.lib-dialog::backdrop{background:#000b}.lib-dialog form{display:grid;gap:14px}.lib-dialog .controls{margin:0}.lib-dialog input{color:var(--text-main)}.lib-cat-row{display:flex;align-items:center}.lib-cat-row .segment-btn{padding:5px}.lib-bottom{justify-content:flex-start}.lib-bottom span{flex:1}#saved-sql-tab [hidden]{display:none!important}@media(max-width:640px){.lib-grid{grid-template-columns:1fr}.lib-side #libList{max-height:200px}}
+.tabs{flex-wrap:wrap;overflow:visible}.tab-btn{padding:10px 8px}.lib-top .btn-main{min-height:44px}
+.wrapper{max-width:1100px}.portal-hero{position:relative;overflow:hidden;padding:34px;border:1px solid #443c2d;border-radius:20px;background:radial-gradient(ellipse at 0% 0%,#353022 0%,transparent 55%),linear-gradient(120deg,#1d2028,#111318);margin-bottom:26px}.portal-kicker{font-size:11px;letter-spacing:2px;color:var(--gold-main);font-weight:700}.portal-hero h2{font-size:clamp(26px,4vw,42px);margin:12px 0;font-weight:650}.portal-hero p{color:#b1b5c0;max-width:600px;line-height:1.7;margin:0 0 18px}.portal-stats{display:flex;flex-wrap:wrap;gap:24px;margin-top:24px}.portal-stats strong{display:block;color:var(--gold-main);font-size:23px}.portal-stats small{color:var(--text-muted)}.portal-heading{display:flex;align-items:center;gap:12px;margin:26px 0 12px;font-size:15px;color:var(--text-main)}.portal-heading:after{content:'';height:1px;background:var(--border-color);flex:1}.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.portal-card{font:inherit;text-align:right;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-height:155px;padding:19px;background:var(--panel-bg);color:var(--text-main);border:1px solid var(--border-color);border-radius:14px;transition:transform .2s,border-color .2s,background .2s}.portal-card:hover{transform:translateY(-3px);border-color:var(--gold-main);background:#1b1e25}.portal-card-top{display:flex;align-items:center;justify-content:space-between}.portal-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#29251e;color:var(--gold-main);font-size:19px;font-weight:600;direction:ltr}.portal-card strong{font-size:16px}.portal-card small{color:var(--text-muted);font-size:13px;line-height:1.5}.portal-arrow{color:var(--gold-main);font-size:20px}.portal-actions{display:flex;gap:10px;flex-wrap:wrap}.portal-secondary{border:1px solid #44404a;background:transparent;color:var(--text-main);border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}.portal-secondary:hover{border-color:var(--gold-main)}@media(max-width:760px){.portal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.portal-grid{grid-template-columns:1fr}.portal-hero{padding:22px}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+    <!-- Header -->
+    <header>
+        <div class="title-area">
+            <h1>SQL Toolkit</h1>
+            <div class="gold-dot"></div>
+        </div>
+        <p class="subtitle">בונה רשימות IN · מסדר קוד · משווה · קודי AL · בונה SQL מ-XML · תבניות שאילתה · ספריית SQL. הכל רץ מקומית בדפדפן.</p>
+    </header>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('home-tab')">⌂ דף הבית</button>
+        <button class="tab-btn" onclick="switchTab('saved-sql-tab')">שאילתות SQL</button>
+        <button class="tab-btn" onclick="switchTab('in-builder')">IN Builder</button>
+        <button class="tab-btn" onclick="switchTab('beautify')">Beautify</button>
+        <button class="tab-btn" onclick="switchTab('compare')">Compare</button>
+        <button class="tab-btn" onclick="switchTab('employees')">עובדים</button>
+        <button class="tab-btn" onclick="switchTab('xml-sql')">XML→SQL</button>
+        <button class="tab-btn" onclick="switchTab('templates-tab')">תבניות שאילתות</button>
+        <button class="tab-btn" onclick="switchTab('unicode-tab')">Unicode ⇄ מלל</button>
+
+    </div>
+<section id="home-tab" class="tab-content active"><div class="portal-hero"><div class="portal-kicker">SQL TOOLKIT / WORKSPACE</div><h2>כל הכלים. מקום אחד.</h2><p>מרחב עבודה משותף לצוותים ולמחלקות. בחרו את הכלי המתאים למשימה והתחילו לעבוד.</p><div class="portal-stats"><div><strong>8</strong><small>כלי עבודה</small></div><div><strong id="homeCategories">–</strong><small>קטגוריות בספרייה</small></div><div><strong id="homeQueries">–</strong><small>שאילתות שמורות</small></div><div><strong>100%</strong><small>עבודה מקומית</small></div></div></div><h3 class="portal-heading">מסדי נתונים ושאילתות</h3><div class="portal-grid"><button type="button" class="portal-card" onclick="switchTab('saved-sql-tab')"><span class="portal-card-top"><span class="portal-icon">▤</span><span class="portal-arrow">←</span></span><strong>ספריית שאילתות SQL</strong><small>חיפוש, שמירה וארגון שאילתות לפי קטגוריות</small></button><button type="button" class="portal-card" onclick="switchTab('templates-tab')"><span class="portal-card-top"><span class="portal-icon">▦</span><span class="portal-arrow">←</span></span><strong>בונה שאילתות</strong><small>יצירת SELECT ו־UPDATE לפי טבלאות ושדות</small></button><button type="button" class="portal-card" onclick="switchTab('in-builder')"><span class="portal-card-top"><span class="portal-icon">( )</span><span class="portal-arrow">←</span></span><strong>IN Builder</strong><small>הכנת רשימות ערכים לשימוש בשאילתות</small></button></div><h3 class="portal-heading">פיתוח, אינטגרציה ותמיכה</h3><div class="portal-grid"><button type="button" class="portal-card" onclick="switchTab('beautify')"><span class="portal-card-top"><span class="portal-icon">{ }</span><span class="portal-arrow">←</span></span><strong>Beautify</strong><small>סידור וקריאות קוד SQL, JSON ו־XML</small></button><button type="button" class="portal-card" onclick="switchTab('compare')"><span class="portal-card-top"><span class="portal-icon">±</span><span class="portal-arrow">←</span></span><strong>Compare</strong><small>השוואת גרסאות וזיהוי הבדלים בטקסט</small></button><button type="button" class="portal-card" onclick="switchTab('xml-sql')"><span class="portal-card-top"><span class="portal-icon">⇄</span><span class="portal-arrow">←</span></span><strong>XML → SQL</strong><small>המרת XML ו־FetchXML לשאילתות SQL</small></button><button type="button" class="portal-card" onclick="switchTab('unicode-tab')"><span class="portal-card-top"><span class="portal-icon">א</span><span class="portal-arrow">←</span></span><strong>Unicode ⇄ מלל</strong><small>פענוח וקידוד טקסט ותווים</small></button></div><h3 class="portal-heading">תפעול וניהול עובדים</h3><div class="portal-grid"><button type="button" class="portal-card" onclick="switchTab('employees')"><span class="portal-card-top"><span class="portal-icon">AL</span><span class="portal-arrow">←</span></span><strong>כלי עובדים</strong><small>הפקת קודי AL ושאילתות לפי רשימות עובדים</small></button></div></section>
+    <!-- כלי 1: IN Builder -->
+    <div id="in-builder" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">קלט ערכים (ערך אחד בכל שורה)</span>
+            </div>
+            <textarea id="inInput" placeholder="123
+456
+789"></textarea>
+        </div>
+
+           <div class="controls">
+            <label class="checkbox-toggle">
+                <input type="checkbox" id="wrapQuotes" checked>
+                <span>הוסף גרשיים סביב ערכים (' ')</span>
+            </label>
+            <label class="checkbox-toggle">
+                <input type="checkbox" id="wrapParentheses" checked>
+                <span>עטוף בסוגריים ( )</span>
+            </label>
+            <label class="checkbox-toggle">
+                <input type="checkbox" id="padZeros">
+                <span>השלם ל-9 ספרות עם אפסים (0)</span>
+            </label>
+            <button type="button" class="btn-main" onclick="generateInBuilder()">צור פלט</button>
+        </div>
+
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">פלט מוכן ל-SQL</span>
+                <button type="button" class="btn-copy" onclick="copyText('inOutput', this)">העתק</button>
+            </div>
+            <div id="inOutput" class="out"></div>
+        </div>
+    </div>
+
+    <!-- כלי 2: Beautify -->
+    <div id="beautify" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">קוד מקור לבלאגן (SQL / JSON / XML)</span>
+            </div>
+            <textarea id="beautifyInput" placeholder="select id,name from users where status=1 and type='client'"></textarea>
+        </div>
+
+        <div class="controls">
+            <div class="segment-control" id="beautifyTypeGroup">
+                <button type="button" class="segment-btn active" onclick="setBeautifyType('auto', this)">Auto</button>
+                <button type="button" class="segment-btn" onclick="setBeautifyType('sql', this)">SQL</button>
+                <button type="button" class="segment-btn" onclick="setBeautifyType('json', this)">JSON</button>
+                <button type="button" class="segment-btn" onclick="setBeautifyType('xml', this)">XML</button>
+            </div>
+            <button type="button" class="btn-main" onclick="processBeautify()">סדר קוד</button>
+        </div>
+
+        <div id="beautifyError" class="error-message"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">קוד מיושר ומסודר</span>
+                <button type="button" class="btn-copy" onclick="copyText('beautifyOutput', this)">העתק</button>
+            </div>
+            <div id="beautifyOutput" class="out"></div>
+        </div>
+    </div>
+
+    <!-- כלי 3: Compare -->
+    <div id="compare" class="tab-content">
+        <div class="compare-grid">
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header"><span class="card-label">טקסט מקורי (ישן)</span></div>
+                <textarea id="diffOriginal" placeholder="הדבק כאן את הטקסט הישן..."></textarea>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header"><span class="card-label">טקסט מעודכן (חדש)</span></div>
+                <textarea id="diffModified" placeholder="הדבק כאן את הטקסט החדש..."></textarea>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button type="button" class="btn-main" onclick="processDiff()">מצא הבדלים</button>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span class="card-label">תוצאת ההשוואה הוויזואלית</span></div>
+            <div id="diffOutput" class="compare-view">התוצאה הוויזואלית תופיע כאן...</div>
+        </div>
+    </div>
+
+    <!-- כלי 4: עובדים (AL Generator) המשודרג עם הפקת שאילתות SQL -->
+    <div id="employees" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">רשימת עובדים (מזהה | שם | משפחה | משפחה אנגלית | שם אנגלית | מייל)</span>
+            </div>
+            <textarea id="alInput" placeholder="107513	שירז רבקה	כוכבי	Kohavi	Shiraz	shirazk@altshul.co.il"></textarea>
+        </div>
+
+        <div class="controls">
+            <button type="button" class="btn-main" onclick="generateAlRows()">צור רשימות AL ושאילתות</button>
+        </div>
+
+        <div id="alError" class="error-message"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">פלט משולב (שורה אחר שורה)</span>
+                <button type="button" class="btn-copy" onclick="copyText('alOutputCombined', this)">העתק</button>
+            </div>
+            <div id="alOutputCombined" class="out"></div>
+        </div>
+
+        <div class="compare-grid">
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <span class="card-label">AL אותיות בלבד</span>
+                    <button type="button" class="btn-copy" onclick="copyText('alOutputLetters', this)">העתק</button>
+                </div>
+                <div id="alOutputLetters" class="out"></div>
+            </div>
+            <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                    <span class="card-label">AL מספרים בלבד</span>
+                    <button type="button" class="btn-copy" onclick="copyText('alOutputNumbers', this)">העתק</button>
+                </div>
+                <div id="alOutputNumbers" class="out"></div>
+            </div>
+        </div>
+
+        <!-- תיבת פלט 1: שאילתת SQL מאוחדת -->
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+                <span class="card-label">שאילתת SQL מאוחדת (לכל העובדים יחד)</span>
+                <button type="button" class="btn-copy" onclick="copyText('alSqlCombined', this)">העתק שאילתה</button>
+            </div>
+            <div id="alSqlCombined" class="out"></div>
+        </div>
+
+        <!-- תיבת פלט 2: שאילתות SQL נפרדות -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">שאילתות SQL נפרדות (לכל עובד בנפרד)</span>
+                <button type="button" class="btn-copy" onclick="copyText('alSqlIndividual', this)">העתק שאילתות</button>
+            </div>
+            <div id="alSqlIndividual" class="out"></div>
+        </div>
+    </div>
+    <!-- כלי 5: XML ל-SQL -->
+    <div id="xml-sql" class="tab-content">
+        <div class="hint-box">
+            מנוע המרה חכם: מזהה אוטומטית <strong>FetchXML</strong> של Dynamics CRM וממיר ל-<code>SELECT</code>, או <strong>XML נתונים</strong> וממיר ל-<code>INSERT</code> / <code>CREATE TABLE</code> / <code>SELECT</code>.
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">הדבק קוד XML מקור</span>
+            </div>
+            <textarea id="xmlInput" placeholder="<fetch>
+  
+    <attribute name=&quot;fullname&quot; />
+  
+</fetch>"></textarea>
+        </div>
+
+        <div class="controls">
+            <select id="xmlSqlDialect">
+                <option value="tsql">SQL Server ([Column])</option>
+                <option value="mysql">MySQL (`Column`)</option>
+                <option value="ansi">Standard SQL (Column)</option>
+            </select>
+
+            <select id="xmlSqlAction">
+                <option value="auto">פעולה: זיהוי אוטומטי</option>
+                <option value="insert">INSERT INTO</option>
+                <option value="create">CREATE TABLE</option>
+                <option value="select">SELECT FROM</option>
+            </select>
+
+            <label class="checkbox-toggle">
+                <input type="checkbox" id="xmlNullEmpty" checked>
+                <span>המר ערך ריק ל-NULL</span>
+            </label>
+
+            <button type="button" class="btn-main" onclick="processXmlToSql()">בנה שאילתה</button>
+        </div>
+
+        <div id="xmlSqlError" class="error-message"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">שאילתת SQL מיוצרת</span>
+                <button type="button" class="btn-copy" onclick="copyText('xmlSqlOutput', this)">העתק</button>
+            </div>
+            <div id="xmlSqlOutput" class="out"></div>
+        </div>
+    </div>
+
+    <!-- כלי 6: בונה שאילתות דינמי לפי טבלאות -->
+    <div id="templates-tab" class="tab-content">
+        <div class="hint-box">
+            בונה שאילתות חכם: בחר טבלה, סמן את העמודות שברצונך לשלוף (SELECT) ואת העמודות לפיהן תרצה לסנן (WHERE), מלא את הערכים והעתק שאילתה מוכנה.
+        </div>
+
+        <div class="compare-grid" style="grid-template-columns: 260px 1fr;">
+            <!-- תפריט צדדי: בחירת טבלה -->
+            <div class="card" style="margin-bottom:0; max-height: 500px; overflow-y: auto;">
+                <div class="card-header"><span class="card-label">בחר טבלת יעד</span></div>
+                <div id="tablesNav" style="padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+                    <!-- רשימת הטבלאות תיווצר כאן דינמית ע"י ה-JS -->
+                </div>
+            </div>
+
+            <!-- אזור בניית השאילתה -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="card" style="margin-bottom:0;">
+                    <div class="card-header">
+                        <span class="card-label" id="selectedTableTitle">אנא בחר טבלה מהתפריט הימני</span>
+                    </div>
+                    
+                    <!-- אזור הבנייה הדינמי של הצ'קבוקסים -->
+                    <div id="builderColumnsArea" style="padding: 16px; border-bottom: 1px solid var(--border-color); background-color: var(--panel-header-bg); display: none; flex-direction: column; gap: 20px;">
+                        <!-- ייווצרו כאן התיבות והשדות הדינמיים ל-SET ול-WHERE ע"י ה-JS -->
+                    </div>
+                    
+                    <!-- תצוגת השאילתות המוכנות להעתקה -->
+                    <div class="card-header" style="border-top: 1px solid var(--border-color); border-bottom: none;">
+                        <span class="card-label" style="color: var(--gold-main)">1. שאילתת שליפה ובדיקה (SELECT)</span>
+                        <button type="button" class="btn-copy" onclick="copyText('builderSelectOutputCode', this)">העתק SELECT</button>
+                    </div>
+                    <div id="builderSelectOutputCode" class="out" style="min-height: 100px; background-color: #0c0d10; border-bottom: 1px solid var(--border-color);"></div>
+
+                    <div class="card-header" style="border-bottom: none;">
+                        <span class="card-label" style="color: #f56565">2. שאילתת עדכון נתונים (UPDATE)</span>
+                        <button type="button" class="btn-copy" onclick="copyText('builderUpdateOutputCode', this)">העתק UPDATE</button>
+                    </div>
+                    <div id="builderUpdateOutputCode" class="out" style="min-height: 100px; background-color: #0c0d10;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- כלי 7: Unicode ⇄ מלל (מפענח/מקודד רצפי בריחה) -->
+    <div id="unicode-tab" class="tab-content">
+        <div class="hint-box">
+            ממיר טקסט מקודד ל-<strong>מלל קריא</strong> ולהפך. בפענוח מזהה
+            <code>\uXXXX</code>, <code>\u{XXXX}</code>, <code>\xXX</code>,
+            ישויות HTML (<code>&amp;#1489;</code> / <code>&amp;#x5D1;</code>),
+            קידוד URL (<code>%D7%91</code>) ובריחות JSON נפוצות (<code>\n</code>, <code>\t</code>).
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">קלט</span>
+            </div>
+            <textarea id="uniInput" dir="ltr" placeholder="\u05d1\u05d5\u05d2\u05e0\u05d9\u05dd \u05e2\u05d9\u05d3\u05d9\u05ea"></textarea>
+        </div>
+
+        <div class="controls">
+            <div class="segment-control" id="uniModeGroup">
+                <button type="button" class="segment-btn active" onclick="setUniMode('decode', this)">פענוח ← מלל</button>
+                <button type="button" class="segment-btn" onclick="setUniMode('encode', this)">קידוד → \u</button>
+            </div>
+            <button type="button" class="btn-main" onclick="processUnicode()">המר</button>
+        </div>
+
+        <div id="uniError" class="error-message"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-label">תוצאה</span>
+                <button type="button" class="btn-copy" onclick="copyText('uniOutput', this)">העתק</button>
+            </div>
+            <div id="uniOutput" class="out wrap-soft"></div>
+        </div>
+    </div>
+
+    <div id="saved-sql-tab" class="tab-content">
+      <div class="lib-top"><div><h2>ספריית שאילתות SQL</h2><p>כל השאילתות שלך, במקום אחד.</p></div><div class="controls" style="margin:0"><button type="button" class="btn-main" onclick="libCategory()">＋ קטגוריה חדשה</button><button type="button" class="btn-main" onclick="libEdit(true)">＋ שאילתה חדשה</button></div></div>
+      <div class="lib-search"><input id="libSearch" placeholder="חיפוש לפי שם, מילת מפתח או קוד SQL…" oninput="libRender()"><button class="segment-btn" onclick="document.getElementById('libSearch').value='';libRender()">נקה</button></div>
+      <div class="lib-grid">
+        <aside class="card lib-side"><div class="card-header"><span class="card-label">קטגוריות</span></div><div id="libCats"></div><div style="padding:0 12px 12px"><button type="button" class="btn-main" style="width:100%" onclick="libCategory()">＋ קטגוריה חדשה</button></div><div class="card-header"><span class="card-label">שאילתות</span><span id="libCount" class="card-meta"></span></div><div id="libList"></div></aside>
+        <main class="card lib-detail"><div id="libEmpty" class="hint-box" style="margin:16px">בחר שאילתה מהרשימה או צור שאילתה חדשה.</div><div id="libDetail" hidden>
+          <div class="lib-detail-head"><small id="libBadge"></small><h2 id="libTitle"></h2><p id="libDescription"></p><div class="controls"><button class="segment-btn" onclick="libEdit(false)">עריכה</button><button class="segment-btn" onclick="libDelete()">מחיקה</button></div></div>
+          <div id="libParams" style="padding:16px;border-top:1px solid var(--border-color)" hidden><strong style="color:var(--gold-main)">משתני חיפוש</strong><div class="compare-grid" style="margin:12px 0"><div class="param-field-group"><label for="crmEntitySearch">שם ישות / טבלה · @EntitySearch</label><input id="crmEntitySearch" maxlength="98" dir="ltr" placeholder="account" oninput="updateCrmQuery()"></div><div class="param-field-group"><label for="crmFieldSearch">שם שדה · @FieldSearch</label><input id="crmFieldSearch" maxlength="98" dir="ltr" placeholder="statuscode" oninput="updateCrmQuery()"></div></div><small>חיפוש חלקי אוטומטי. שדה ריק לצד שדה מלא מחפש הכל.</small> <button class="segment-btn" onclick="resetCrmQuery()">איפוס</button></div>
+          <div class="card-header"><span class="card-label">SQL · קוד מוכן להעתקה</span><button class="btn-copy" onclick="copyText('crmQueryOutput',this)">העתק שאילתה</button></div><textarea id="crmQueryOutput" readonly spellcheck="false" style="height:490px;color:var(--code-text);line-height:1.6"></textarea>
+        </div></main>
+      </div><div class="lib-bottom"><span id="libStatus">נשמר מקומית בדפדפן · ללא חיבור למסד נתונים</span><button class="segment-btn" onclick="libExport()">ייצוא גיבוי</button><button class="segment-btn" onclick="document.getElementById('libImport').click()">ייבוא גיבוי</button><input type="file" id="libImport" accept=".json,application/json" hidden onchange="libImportFile(this)"></div>
+      <dialog id="libCategoryDialog" class="lib-dialog" style="max-width:440px"><form id="libCategoryForm"><h2 id="libCategoryTitle">קטגוריה חדשה</h2><div class="param-field-group"><label for="libCategoryName">שם הקטגוריה</label><input id="libCategoryName" required maxlength="100" placeholder="לדוגמה: CRM, Oracle, SSIS"></div><p id="libCategoryError" role="alert" style="color:#f56565;margin:0" hidden></p><div class="controls"><button type="submit" class="btn-main">שמירת קטגוריה</button><button type="button" class="segment-btn" onclick="libEl('libCategoryDialog').close()">ביטול</button></div></form></dialog><dialog id="libDialog" class="lib-dialog"><form id="libForm"><h2 id="libFormTitle"></h2><div class="param-field-group"><label for="libName">שם השאילתה</label><input id="libName" required maxlength="150"></div><div class="param-field-group"><label for="libCat">קטגוריה</label><select id="libCat"></select></div><div class="param-field-group"><label for="libDesc">תיאור / מילות מפתח</label><input id="libDesc"></div><div class="param-field-group"><label for="libCode">קוד SQL</label><textarea id="libCode" required spellcheck="false" style="height:260px;border:1px solid var(--border-color);border-radius:8px"></textarea></div><div class="controls"><button class="btn-main" type="submit">שמירה</button><button class="segment-btn" type="button" onclick="document.getElementById('libDialog').close()">ביטול</button></div></form></dialog>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+ · עובד מקומית, שום מידע לא נשלח לשום מקום גרסה V1.8 ·   
+	</footer>
+</div> <!-- סגירת wrapper -->
+<!-- פתיחת תגית הסקריפט המרכזית -->
+<script>
+    'use strict';
+
+    // משתנה גלובלי לניהול סוג ה-Beautify הנבחר
+    let currentBeautifyType = 'auto';
+
+    // ניהול מעבר בין לשוניות (Tabs)
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(tabId).classList.add('active');
+        if(tabId==='home-tab') portalRefresh();
+        
+        const clickedBtn = Array.from(document.querySelectorAll('.tab-btn'))
+            .find(btn => btn.getAttribute('onclick').includes(tabId));
+        if (clickedBtn) {
+            clickedBtn.classList.add('active');
+        }
+    }
+
+    // הגדרת סוג ה-Beautify באמצעות כפתורי המקטע
+    function setBeautifyType(type, element) {
+        currentBeautifyType = type;
+        const parent = element.parentElement;
+        parent.querySelectorAll('.segment-btn').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // מנגנון העתקה ללוח עם חיווי ויזואלי + נפילה חכמה ל-execCommand
+    // (נדרש כש-navigator.clipboard חסום ב-iframe / file:// / הקשר לא מאובטח)
+    function copyText(elementId, btnElement) {
+        const target = document.getElementById(elementId);
+        if (!target) return;
+
+        const textToCopy = target.tagName === 'TEXTAREA' ? target.value : target.innerText;
+        if (!textToCopy || textToCopy.trim() === "") return;
+
+        const showResult = (ok) => {
+            const originalText = btnElement.innerText;
+            btnElement.innerText = ok ? "הועתק!" : "נסה שוב";
+            btnElement.classList.toggle('copied', ok);
+            if (ok && typeof window.showCopyToast === 'function') {
+                window.showCopyToast('הועתק ללוח');
+            }
+            setTimeout(() => {
+                btnElement.innerText = originalText;
+                btnElement.classList.remove('copied');
+            }, 2000);
+        };
+
+        // שיטת גיבוי: textarea זמני + execCommand('copy') — עובד גם כשה-Clipboard API חסום
+        const fallbackCopy = (txt) => {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            const sel = document.getSelection();
+            const saved = (sel && sel.rangeCount > 0) ? sel.getRangeAt(0) : null;
+            ta.focus();
+            ta.select();
+            try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            if (saved && sel) { sel.removeAllRanges(); sel.addRange(saved); }
+            return ok;
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(textToCopy)
+                .then(() => showResult(true))
+                .catch(() => showResult(fallbackCopy(textToCopy)));
+        } else {
+            showResult(fallbackCopy(textToCopy));
+        }
+    }
+	    // מנוע צביעת קוד אוטומטי ללא ספריות חיצוניות (Local Syntax Highlighter)
+    function highlightCode(text, type = 'auto') {
+        if (!text) return '';
+        
+        // מניעת הזרקות קוד והמרת תגיות לתצוגה בטוחה
+        let html = text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+        // אם זה קוד XML / HTML
+        if (type === 'xml' || (type === 'auto' && text.trim().startsWith('<'))) {
+            // צובע כל תג בנפרד באמצעות פונקציית-החלפה, ובונה את התוצאה ע"י שרשור.
+            // קריטי: ה-regex רץ רק על הטקסט המקורי (html / inner) ולעולם לא על ה-spans
+            // שכבר הזרקנו — כך נמנעת ההתנגשות שגרמה ל-class="hl-tag" לחזור כטקסט.
+            return html.replace(/(&lt;)(\/?)([\s\S]*?)(&gt;)/g, function (match, lt, slash, inner, gt) {
+                const attrRe = /([a-zA-Z_:][\w:.\-]*)\s*=\s*("[^"]*"|'[^']*')/g;
+                let buf = '';
+                let last = 0;
+                let m;
+                while ((m = attrRe.exec(inner)) !== null) {
+                    // שם התג / רווחים שלפני השם-ערך — בצבע תג
+                    if (m.index > last) {
+                        buf += '<span class="hl-tag">' + inner.slice(last, m.index) + '</span>';
+                    }
+                    buf += '<span class="hl-attr">' + m[1] + '</span>='
+                         + '<span class="hl-string">' + m[2] + '</span>';
+                    last = m.index + m[0].length;
+                }
+                if (last < inner.length) {
+                    buf += '<span class="hl-tag">' + inner.slice(last) + '</span>';
+                }
+                return '<span class="hl-tag">' + lt + slash + '</span>' + buf
+                     + '<span class="hl-tag">' + gt + '</span>';
+            });
+        }
+
+        // אם זה קוד SQL (הכלים: Beautify, בונה השאילתות, XML ל-SQL, SSIS)
+        html = html
+            .replace(/(--.*)/g, '<span class="hl-comment">$1</span>') // צביעת הערות UPDATE במקפים
+            .replace(/'([^']*)'/g, '<span class="hl-string">\'$1\'</span>') // צביעת ערכים בגרשים
+            .replace(/\b(1|0)\b/g, '<span class="hl-number">$1</span>'); // מספרים בסיסיים
+
+        const sqlKeywords = [
+            'SELECT', 'FROM', 'WHERE', 'UPDATE', 'SET', 'INSERT INTO', 'VALUES', 'CREATE TABLE',
+            'LEFT JOIN', 'INNER JOIN', 'RIGHT JOIN', 'JOIN', 'GROUP BY', 'ORDER BY', 'WITH', 'NOLOCK',
+            'AND', 'OR', 'IN', 'ON', 'TOP', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'IF', 'BEGIN', 
+            'DECLARE', 'EXEC', 'IS', 'NULL', 'NOT', 'DROP', 'TABLE', 'GO'
+        ];
+
+        sqlKeywords.forEach(keyword => {
+            const regex = new RegExp(`\\b${keyword}\\b`, 'g');
+            html = html.replace(regex, `<span class="hl-keyword">${keyword}</span>`);
+        });
+
+        return html;
+    }
+
+    // פונקציית עזר לעדכון תצוגת הפלט המשודרגת
+    function setOutput(elementId, text, type = 'auto') {
+        const target = document.getElementById(elementId);
+        if (!target) return;
+        target.innerHTML = highlightCode(text, type);
+    }
+
+
+    // לוגיקת כלי 1: IN Builder
+       // לוגיקת כלי 1: IN Builder המשודרג עם השלמת אפסים
+    function generateInBuilder() {
+        const input = document.getElementById('inInput').value;
+        const wrapQuotes = document.getElementById('wrapQuotes').checked;
+        const wrapParentheses = document.getElementById('wrapParentheses').checked;
+        const padZeros = document.getElementById('padZeros').checked; // קריאת הצ'קבוקס החדש
+        const outputDiv = document.getElementById('inOutput');
+
+        let lines = input.split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+
+        if (lines.length === 0) {
+            outputDiv.innerText = '';
+            return;
+        }
+
+        // אם המשתמש סימן את הצ'קבוקס, נשלים אפסים מובילים לכל שורה שהיא מספר נקי וקצרה מ-9
+        if (padZeros) {
+            lines = lines.map(line => {
+                // בדיקה אם השורה מכילה רק ספרות
+                if (/^\d+$/.test(line)) {
+                    return line.padStart(9, '0');
+                }
+                return line; // אם זה מכיל אותיות, נשאיר כמו שזה
+            });
+        }
+
+        const formatted = lines.map(line => wrapQuotes ? `'${line}'` : line);
+        let result = formatted.join(',\n');
+
+        if (wrapParentheses) {
+            result = `(\n${result}\n)`;
+        }
+
+        outputDiv.innerText = result;
+    }
+
+    // לוגיקת כלי 2: Beautify (מנוע ייפור וסידור)
+    function processBeautify() {
+        const input = document.getElementById('beautifyInput').value.trim();
+        const errorDiv = document.getElementById('beautifyError');
+        const outputDiv = document.getElementById('beautifyOutput');
+
+        errorDiv.style.display = 'none';
+        outputDiv.innerText = '';
+
+        if (!input) return;
+
+        let detectedType = currentBeautifyType;
+        if (currentBeautifyType === 'auto') {
+            detectedType = detectCodeType(input);
+        }
+
+        try {
+            let formattedCode = '';
+            if (detectedType === 'json') {
+                formattedCode = formatJSON(input);
+            } else if (detectedType === 'xml') {
+                formattedCode = formatXML(input);
+            } else {
+                formattedCode = formatSQL(input);
+            }
+            setOutput('beautifyOutput', formattedCode, detectedType);
+        } catch (e) {
+            errorDiv.innerText = `שגיאת עיבוד (${detectedType.toUpperCase()}): ${e.message}`;
+            errorDiv.style.display = 'block';
+        }
+    }
+
+    function detectCodeType(str) {
+        if ((str.startsWith('{') && str.endsWith('}')) || (str.startsWith('[') && str.endsWith(']'))) {
+            return 'json';
+        }
+        if (str.startsWith('<') && str.endsWith('>')) {
+            return 'xml';
+        }
+        return 'sql';
+    }
+
+    function formatJSON(str) {
+        const parsed = JSON.parse(str);
+        return JSON.stringify(parsed, null, 4);
+    }
+
+        function formatXML(str) {
+        // 1. ניקוי רווחים מיותרים ויצירת מערך נקי של תגים ותוכן
+        let cleanXml = str.replace(/>\s*</g, '><').trim();
+        let reg = /(<[^>]+>)([^<]*)/g;
+        let matches = [...cleanXml.matchAll(reg)];
+        
+        let formatted = '';
+        let indentLevel = 0;
+        const tab = '    '; // 4 רווחים לכל רמה
+
+        for (let i = 0; i < matches.length; i++) {
+            let tag = matches[i][1];
+            let text = matches[i][2] ? matches[i][2].trim() : '';
+
+            // א. אם זה תג סגירה רגיל (למשל </AUTOMATED_INCIDENT>)
+            if (tag.startsWith('</')) {
+                indentLevel = Math.max(0, indentLevel - 1);
+                formatted += (formatted ? '\n' : '') + tab.repeat(indentLevel) + tag;
+            }
+            // ב. אם זה תג בעיטה עצמי (למשל <ATTACHMENT /> או תג הערה <?xml ?>)
+            else if (tag.endsWith('/>') || tag.startsWith('<?') || tag.startsWith('<!--')) {
+                formatted += (formatted ? '\n' : '') + tab.repeat(indentLevel) + tag;
+            }
+            // ג. אם זה תג פתיחה רגיל (למשל <FORM> או <ATTACHMENTS>)
+            else {
+                // בדיקה אם תג הסגירה המתאים נמצא מיד בצמוד אליו או שהטקסט קצר (סגירה באותה שורה)
+                let nextMatch = matches[i + 1];
+                let isClosedNext = nextMatch && nextMatch[1] === `</${tag.substring(1, tag.indexOf('>')).split(' ')[0]}>`;
+
+                if (isClosedNext) {
+                    // מיישר את הפתיחה, התוכן והסגירה בשורה אחת מושלמת
+                    formatted += (formatted ? '\n' : '') + tab.repeat(indentLevel) + tag + text + nextMatch[1];
+                    i++; // מדלג על תג הסגירה שכבר טיפלנו בו
+                } else {
+                    // תג פתיחה מורכב (פותח בלוק חדש)
+                    formatted += (formatted ? '\n' : '') + tab.repeat(indentLevel) + tag;
+                    if (text) {
+                        formatted += '\n' + tab.repeat(indentLevel + 1) + text;
+                    }
+                    indentLevel++;
+                }
+            }
+        }
+
+        if (formatted === '') {
+            throw new Error("מבנה ה-XML אינו תקין או חסר סגירות.");
+        }
+        return formatted;
+    }
+
+
+    function formatSQL(str) {
+        const keywords = [
+            'SELECT', 'FROM', 'WHERE', 'LEFT JOIN', 'INNER JOIN', 
+            'RIGHT JOIN', 'JOIN', 'GROUP BY', 'ORDER BY', 
+            'AND', 'OR', 'HAVING', 'LIMIT'
+        ];
+
+        let cleanSql = str.replace(/\s+/g, ' ').trim();
+
+        keywords.forEach(keyword => {
+            const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
+            cleanSql = cleanSql.replace(regex, `\n${keyword}`);
+        });
+
+        cleanSql = cleanSql
+            .replace(/,\s*/g, ',\n       ')
+            .replace(/\s*=\s*/g, ' = ')
+            .replace(/\s*<>\s*/g, ' <> ')
+            .replace(/\s*>\s*/g, ' > ')
+            .replace(/\s*<\s*/g, ' < ');
+
+        return cleanSql.split('\n')
+            .map(line => line.trimEnd())
+            .filter(line => line.trim().length > 0)
+            .join('\n');
+    }
+    // לוגיקת כלי 3: Compare
+    function processDiff() {
+        const original = document.getElementById('diffOriginal').value;
+        const modified = document.getElementById('diffModified').value;
+        const outputDiv = document.getElementById('diffOutput');
+
+        if (!original && !modified) {
+            outputDiv.innerHTML = "אנא הזן טקסט בשדות הקלט לצורך ביצוע השוואה.";
+            return;
+        }
+
+        const tokenize = (str) => str.split(/(\s+)/);
+        const outWords = tokenize(original);
+        const editWords = tokenize(modified);
+
+        const m = outWords.length;
+        const n = editWords.length;
+        const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+        for (let i = 1; i <= m; i++) {
+            for (let j = 1; j <= n; j++) {
+                if (outWords[i - 1] === editWords[j - 1]) {
+                    dp[i][j] = dp[i - 1][j - 1] + 1;
+                } else {
+                    dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+                }
+            }
+        }
+
+        let i = m, j = n;
+        let htmlResult = [];
+
+        while (i > 0 || j > 0) {
+            if (i > 0 && j > 0 && outWords[i - 1] === editWords[j - 1]) {
+                htmlResult.push(escapeHtml(outWords[i - 1]));
+                i--; j--;
+            } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+                htmlResult.push(`<span class="diff-added">${escapeHtml(editWords[j - 1])}</span>`);
+                j--;
+            } else if (i > 0 && (j === 0 || dp[i][j - 1] < dp[i - 1][j])) {
+                htmlResult.push(`<span class="diff-removed">${escapeHtml(outWords[i - 1])}</span>`);
+                i--;
+            }
+        }
+
+        outputDiv.innerHTML = htmlResult.reverse().join('');
+    }
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // לוגיקת כלי 4: עובדים (AL Generator)
+    function generateAlRows() {
+        const input = document.getElementById('alInput').value.trim();
+        const outCombined = document.getElementById('alOutputCombined');
+        const outLetters = document.getElementById('alOutputLetters');
+        const outNumbers = document.getElementById('alOutputNumbers');
+        const outSqlCombined = document.getElementById('alSqlCombined');
+        const outSqlIndividual = document.getElementById('alSqlIndividual');
+        const errorDiv = document.getElementById('alError');
+
+        errorDiv.style.display = 'none';
+        outCombined.innerText = ''; outLetters.innerText = ''; outNumbers.innerText = '';
+        outSqlCombined.innerText = ''; outSqlIndividual.innerText = '';
+
+        if (!input) return;
+
+        const lines = input.split('\n');
+        let combinedResults = [], letterResults = [], numberResults = [];
+        let sqlCombinedClauses = [], sqlIndividualQueries = [];
+
+        for (let idx = 0; idx < lines.length; idx++) {
+            const line = lines[idx].trim();
+            if (!line) continue;
+
+            let parts = line.split(/\t|\|/).map(p => p.trim());
+
+            if (parts.length < 6) {
+                errorDiv.innerText = `שגיאה בשורה ${idx + 1}: מבנה הנתונים חסר עמודות. נדרש פורמט מלא של 6 עמודות.`;
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const empId = parts[0];
+            const lastNameEng = parts[3];   // עמודה 4 = שם משפחה באנגלית (parts[2] היה עברית — הבאג)
+            const firstNameEng = parts[4];   // עמודה 5 = שם פרטי באנגלית
+            const email = parts[5];
+
+            let alCodeLetters = "AL" + firstNameEng;
+            if (alCodeLetters.length < 8) {
+                alCodeLetters += lastNameEng.substring(0, 8 - alCodeLetters.length);
+            }
+            alCodeLetters = alCodeLetters.substring(0, 8);
+
+            const alCodeNumbers = `AL${empId}`;
+            const suffix = `${firstNameEng} ${lastNameEng} ${email}`;
+            const rowLetters = `${alCodeLetters} ${suffix}`;
+            const rowNumbers = `${alCodeNumbers} ${suffix}`;
+
+            combinedResults.push(rowLetters, rowNumbers);
+            letterResults.push(rowLetters);
+            numberResults.push(rowNumbers);
+
+            sqlCombinedClauses.push(`    UPPER(GN_USER_CODE) IN ('${alCodeLetters.toUpperCase()}', '${alCodeNumbers.toUpperCase()}') OR UPPER(GN_CONTACT_TEXT) LIKE UPPER('${email}%')`);
+            sqlIndividualQueries.push(`SELECT\n    *\nFROM\n    LPSQL.GN_USER_CONTACT\nWHERE\n    UPPER(GN_USER_CODE) LIKE UPPER('${alCodeLetters.toUpperCase()}%')\n    OR UPPER(GN_USER_CODE) LIKE UPPER('${alCodeNumbers.toUpperCase()}%')\n    OR UPPER(GN_CONTACT_TEXT) LIKE UPPER('${email}%')\nORDER BY\n    GN_USER_CODE ASC;\n`);
+        }
+
+        outCombined.innerText = combinedResults.join('\n');
+        outLetters.innerText = letterResults.join('\n');
+        outNumbers.innerText = numberResults.join('\n');
+
+        if (sqlCombinedClauses.length > 0) {
+            outSqlCombined.innerText = `SELECT\n    *\nFROM\n    LPSQL.GN_USER_CONTACT\nWHERE\n${sqlCombinedClauses.join('\n    OR\n')}\nORDER BY\n    GN_USER_CODE ASC;`;
+        }
+        outSqlIndividual.innerText = sqlIndividualQueries.join('\n----------------------------------------\n\n');
+    }
+    // לוגיקת כלי 5: XML ל-SQL
+    function processXmlToSql() {
+        const input = document.getElementById('xmlInput').value.trim();
+        const dialect = document.getElementById('xmlSqlDialect').value;
+        const action = document.getElementById('xmlSqlAction').value;
+        const nullEmpty = document.getElementById('xmlNullEmpty').checked;
+        const errorDiv = document.getElementById('xmlSqlError');
+        const outputDiv = document.getElementById('xmlSqlOutput');
+
+        errorDiv.style.display = 'none';
+        outputDiv.innerText = '';
+
+        if (!input) return;
+
+        try {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(input, "text/xml");
+            
+            if (xmlDoc.getElementsByTagName("parsererror").length > 0) {
+                throw new Error("קוד ה-XML אינו תקין מבחינת המבנה.");
+            }
+
+            const isFetch = xmlDoc.getElementsByTagName("fetch").length > 0;
+            let resultSql = "";
+
+            if (isFetch) {
+                resultSql = convertFetchXmlToSql(xmlDoc, dialect);
+            } else {
+                resultSql = convertDataXmlToSql(xmlDoc, dialect, action, nullEmpty);
+            }
+
+            setOutput('xmlSqlOutput', resultSql, 'sql');
+        } catch (e) {
+            errorDiv.innerText = `שגיאת המרה: ${e.message}`;
+            errorDiv.style.display = 'block';
+        }
+    }
+
+    function quoteColumn(name, dialect) {
+        if (dialect === 'tsql') return `[${name}]`;
+        if (dialect === 'mysql') return `\`${name}\``;
+        return name;
+    }
+
+    function formatValue(val, nullEmpty) {
+        if (!val || val.trim() === "") {
+            return nullEmpty ? "NULL" : "''";
+        }
+        const escaped = val.replace(/'/g, "''");
+        return `'${escaped}'`;
+    }
+
+      function convertFetchXmlToSql(xmlDoc, dialect) {
+        const entityNodes = xmlDoc.getElementsByTagName("entity");
+        let tableName = "unknown_table";
+        let contextNode = xmlDoc.getElementsByTagName("fetch");
+
+        if (entityNodes.length > 0) {
+            const entityNode = entityNodes[0];
+            tableName = entityNode.getAttribute("name") || "unknown_table";
+            contextNode = entityNode;
+        }
+        
+        const attrNodes = contextNode.getElementsByTagName("attribute");
+        let columns = [];
+        for (let i = 0; i < attrNodes.length; i++) {
+            const colName = attrNodes[i].getAttribute("name");
+            if (colName) columns.push(quoteColumn(colName, dialect));
+        }
+        if (columns.length === 0) columns.push("*");
+
+        let sql = `SELECT\n    ${columns.join(',\n    ')}\nFROM ${tableName} WITH (NOLOCK)`;
+
+        // פונקציית עזר רקורסיבית לסריקת פילטרים ותנאים כולל תמיכה ב-AND ו-OR
+        function parseFilterNode(filterNode) {
+            const filterType = (filterNode.getAttribute("type") || "and").toUpperCase(); // AND או OR
+            let clauses = [];
+
+            // 1. עיבוד תנאים ישירים בתוך הפילטר הנוכחי
+            const conditionNodes = filterNode.children;
+            for (let i = 0; i < conditionNodes.length; i++) {
+                const node = conditionNodes[i];
+                
+                if (node.tagName.toLowerCase() === 'condition') {
+                    const attr = node.getAttribute("attribute");
+                    let op = (node.getAttribute("operator") || "eq").toLowerCase();
+                    const val = node.getAttribute("value");
+                    
+                    if (attr) {
+                        let sqlOp = "=";
+                        if (op === 'ne') sqlOp = "<>";
+                        if (op === 'gt') sqlOp = ">";
+                        if (op === 'lt') sqlOp = "<";
+                        if (op === 'like') sqlOp = "LIKE"; // תיקון באג ה-LIKE
+
+                        const quotedAttr = quoteColumn(attr, dialect);
+                        const formattedVal = val ? `'${val.replace(/'/g, "''")}'` : "NULL";
+                        clauses.push(`${quotedAttr} ${sqlOp} ${formattedVal}`);
+                    }
+                }
+                // 2. תמיכה בפילטרים מקוננים (רקורסיה בשביל בלוקים של OR פנימי)
+                else if (node.tagName.toLowerCase() === 'filter') {
+                    const subFilterResult = parseFilterNode(node);
+                    if (subFilterResult) {
+                        clauses.push(subFilterResult);
+                    }
+                }
+            }
+
+            if (clauses.length === 0) return "";
+            if (clauses.length === 1) return clauses[0];
+            
+            // חיבור התנאים לפי סוג הפילטר ועטיפה בסוגריים לשמירה על הלוגיקה
+            return `(${clauses.join(` ${filterType} `)})`;
+        }
+
+        // איתור הפילטר הראשי של הישות
+        const rootFilterNodes = contextNode.children;
+        let mainFilterResult = "";
+        for (let i = 0; i < rootFilterNodes.length; i++) {
+            if (rootFilterNodes[i].tagName.toLowerCase() === 'filter') {
+                mainFilterResult = parseFilterNode(rootFilterNodes[i]);
+                break;
+            }
+        }
+
+        if (mainFilterResult) {
+            // הסרת הסוגריים החיצוניים ביותר בשביל היופי של השאילתה
+            if (mainFilterResult.startsWith('(') && mainFilterResult.endsWith(')')) {
+                mainFilterResult = mainFilterResult.substring(1, mainFilterResult.length - 1);
+            }
+            sql += `\nWHERE \n    ${mainFilterResult};`;
+        } else {
+            sql += ";";
+        }
+
+        return sql;
+    }
+
+
+    function convertDataXmlToSql(xmlDoc, dialect, action, nullEmpty) {
+        const root = xmlDoc.documentElement;
+        let targetRecord = root;
+        if (root.children.length > 0 && root.tagName.toLowerCase() !== 'row') {
+            targetRecord = root.children[0];
+        }
+
+        const tableName = targetRecord.tagName;
+        const fields = targetRecord.children;
+
+        let colNames = [];
+        let sampleValues = [];
+
+        if (fields.length === 0) {
+            colNames.push(targetRecord.tagName);
+            sampleValues.push(targetRecord.textContent);
+        } else {
+            for (let i = 0; i < fields.length; i++) {
+                colNames.push(fields[i].tagName);
+                sampleValues.push(fields[i].textContent);
+            }
+        }
+
+        let chosenAction = action;
+        if (action === 'auto') chosenAction = 'insert';
+
+        if (chosenAction === 'create') {
+            let defs = colNames.map(name => `    ${quoteColumn(name, dialect)} VARCHAR(255)`);
+            return `CREATE TABLE ${tableName} (\n${defs.join(',\n')}\n);`;
+        }
+
+        if (chosenAction === 'select') {
+            let quotedCols = colNames.map(name => quoteColumn(name, dialect));
+            return `SELECT\n    ${quotedCols.join(',\n    ')}\nFROM ${tableName};`;
+        }
+
+        let quotedCols = colNames.map(name => quoteColumn(name, dialect));
+        let valStrings = sampleValues.map(v => formatValue(v, nullEmpty));
+
+        return `INSERT INTO ${tableName} (\n    ${quotedCols.join(',\n    ')}\n)\nVALUES (\n    ${valStrings.join(',\n    ')}\n);`;
+    }
+    // ==========================================
+    // לוגיקת כלי 6: בונה שאילתות דינמי לפי טבלאות
+    // ==========================================
+
+       // ==========================================
+    // לוגיקת כלי 6: בונה שאילתות דינמי לפי טבלאות
+    // ==========================================
+
+    // מבנה בסיס הנתונים - טבלאות ועמודות לבנייה דינמית
+     const DB_SCHEMA = {
+        "contact (אנשי קשר)": {
+            tableName: "contact",
+            columns: [
+                { name: "ContactId", desc: "מזהה איש קשר" },
+                { name: "gen_identitynumber", desc: "תעודת זהות" },
+                { name: "gen_address1_city", desc: "עיר מגורים" },
+                { name: "address1_line1", desc: "שם רחוב" },
+                { name: "gen_address1_buildingid", desc: "מספר בניין" },
+                { name: "address1_postalcode", desc: "מיקוד כתובת" }
+            ]
+        },
+        "gen_agencie (סוכנויות ורישיונות)": {
+            tableName: "gen_agencie",
+            columns: [
+                { name: "Gen_agencieId", desc: "מזהה סוכנות" },
+                { name: "gen_licensenumber", desc: "מספר רישיון" },
+                { name: "gen_agencynameName", desc: "שם סוכנות מלא" },
+                { name: "Gen_name", desc: "שם סוכן ראשי" },
+                { name: "gen_displayname", desc: "שם תצוגה ב-CRM" }
+            ]
+        }
+    };
+    let currentSelectedTableKey = null;
+
+    // הפעלה אוטומטית בעת טעינת הדף לבניית תפריט הטבלאות
+    document.addEventListener("DOMContentLoaded", () => {
+        initTablesMenu();
+    });
+
+    // בניית תפריט בחירת הטבלאות הצדדי
+    function initTablesMenu() {
+        const navContainer = document.getElementById("tablesNav");
+        if (!navContainer) return;
+        
+        navContainer.innerHTML = "";
+
+        Object.keys(DB_SCHEMA).forEach(tableKey => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "template-item-btn";
+            btn.innerText = tableKey;
+            btn.title = tableKey;
+            btn.onclick = () => selectBuilderTable(tableKey, btn);
+            navContainer.appendChild(btn);
+        });
+    }
+
+    // טיפול בבחירת טבלה ויצירת ממשק עמודות מפורש עם שדות קלט אמיתיים
+        function selectBuilderTable(tableKey, btnElement) {
+        document.querySelectorAll(".template-item-btn").forEach(b => b.classList.remove("active"));
+        btnElement.classList.add("active");
+
+        currentSelectedTableKey = tableKey;
+        const tableData = DB_SCHEMA[tableKey];
+        
+        document.getElementById("selectedTableTitle").innerText = `טבלה נבחרת: ${tableData.tableName}`;
+        
+        const area = document.getElementById("builderColumnsArea");
+        if (!area) return;
+        area.innerHTML = "";
+        area.style.display = "flex";
+        area.style.flexDirection = "column";
+        area.style.gap = "16px";
+
+        // כותרות הסבר לנציגים
+        const headerRow = document.createElement("div");
+        headerRow.style.display = "grid";
+        headerRow.style.gridTemplateColumns = "1.5fr 2fr 2fr";
+        headerRow.style.gap = "12px";
+        headerRow.style.fontWeight = "600";
+        headerRow.style.fontSize = "13px";
+        headerRow.style.color = "var(--gold-main)";
+        headerRow.style.borderBottom = "1px solid var(--border-color)";
+        headerRow.style.paddingBottom = "8px";
+        
+        headerRow.innerHTML = `
+            <div>עמודה / שדה</div>
+            <div>✏️ ערך חדש לעדכון (SET)</div>
+            <div>🔍 תנאי לחיפוש הרשומה (WHERE)</div>
+        `;
+        area.appendChild(headerRow);
+
+        // מעבר על מערך האובייקטים החדש
+        tableData.columns.forEach(colObj => {
+            const col = colObj.name;       // השם הטכני ל-SQL
+            const description = colObj.desc; // התיאור בעברית
+
+            const row = document.createElement("div");
+            row.style.display = "grid";
+            row.style.gridTemplateColumns = "1.5fr 2fr 2fr";
+            row.style.gap = "12px";
+            row.style.alignItems = "center";
+            row.style.padding = "8px 0";
+            row.style.borderBottom = "1px solid rgba(38, 42, 51, 0.5)";
+
+            // 1. עמודה ראשונה: שם השדה + תיאור קטן בעברית + צ'קבוקס ל-SELECT
+            const nameDiv = document.createElement("div");
+            nameDiv.style.display = "flex";
+            nameDiv.style.flexDirection = "column";
+            nameDiv.style.gap = "2px";
+
+            const colNameSpan = document.createElement("span");
+            colNameSpan.style.fontSize = "13px";
+            colNameSpan.style.fontWeight = "500";
+            colNameSpan.innerText = col;
+
+            // הזרקת המילה הקטנה בעברית מתחת לשם השדה
+            const colDescSpan = document.createElement("span");
+            colDescSpan.style.fontSize = "11px";
+            colDescSpan.style.color = "rgba(214, 175, 106, 0.7)"; // צבע מוזהב עמום ומקצועי
+            colDescSpan.innerText = description;
+
+            const selectLabel = document.createElement("label");
+            selectLabel.style.display = "inline-flex";
+            selectLabel.style.alignItems = "center";
+            selectLabel.style.gap = "6px";
+            selectLabel.style.fontSize = "11px";
+            selectLabel.style.color = "var(--text-muted)";
+            selectLabel.style.cursor = "pointer";
+            selectLabel.style.marginTop = "4px";
+
+            const selectCheck = document.createElement("input");
+            selectCheck.type = "checkbox";
+            selectCheck.className = "builder-select-col";
+            selectCheck.value = col;
+            selectCheck.checked = true;
+            selectCheck.onchange = buildFinalQuery;
+
+            selectLabel.appendChild(selectCheck);
+            selectLabel.appendChild(document.createTextNode(""));
+            
+            nameDiv.appendChild(colNameSpan);
+            nameDiv.appendChild(colDescSpan); // הוספה למסך
+            nameDiv.appendChild(selectLabel);
+            row.appendChild(nameDiv);
+
+            // 2. עמודה שנייה: עדכון ב-SET
+            const setDiv = document.createElement("div");
+            setDiv.style.display = "flex";
+            setDiv.style.alignItems = "center";
+            setDiv.style.gap = "6px";
+
+            const setCheck = document.createElement("input");
+            setCheck.type = "checkbox";
+            setCheck.className = "builder-set-col";
+            setCheck.value = col;
+            setCheck.accentColor = "var(--gold-main)";
+
+            const setInput = document.createElement("input");
+            setInput.type = "text";
+            setInput.placeholder = `עדכן ערך...`;
+            setInput.className = "builder-set-input";
+            setInput.dataset.column = col;
+            setInput.style.flex = "1";
+            setInput.style.backgroundColor = "var(--bg-main)";
+            setInput.style.border = "1px solid var(--border-color)";
+            setInput.style.color = "var(--text-main)";
+            setInput.style.padding = "6px 8px";
+            setInput.style.borderRadius = "6px";
+            setInput.style.fontSize = "12px";
+            setInput.style.outline = "none";
+            setInput.disabled = true;
+            setInput.style.opacity = "0.4";
+
+            if (!col.toLowerCase().includes("id") && !col.toLowerCase().includes("number") && !col.toLowerCase().includes("license")) {
+                setCheck.checked = true;
+                setInput.disabled = false;
+                setInput.style.opacity = "1";
+            }
+
+            setCheck.onchange = () => {
+                setInput.disabled = !setCheck.checked;
+                setInput.style.opacity = setCheck.checked ? "1" : "0.4";
+                buildFinalQuery();
+            };
+            setInput.oninput = buildFinalQuery;
+
+            setDiv.appendChild(setCheck);
+            setDiv.appendChild(setInput);
+            row.appendChild(setDiv);
+
+            // 3. עמודה שלישית: תנאי סינון ב-WHERE
+            const whereDiv = document.createElement("div");
+            whereDiv.style.display = "flex";
+            whereDiv.style.alignItems = "center";
+            whereDiv.style.gap = "6px";
+
+            const whereCheck = document.createElement("input");
+            whereCheck.type = "checkbox";
+            whereCheck.className = "builder-where-col";
+            whereCheck.value = col;
+            whereCheck.accentColor = "var(--gold-main)";
+
+            const whereInput = document.createElement("input");
+            whereInput.type = "text";
+            whereInput.placeholder = `חפש ערך...`;
+            whereInput.className = "builder-where-input";
+            whereInput.dataset.column = col;
+            whereInput.style.flex = "1";
+            whereInput.style.backgroundColor = "var(--bg-main)";
+            whereInput.style.border = "1px solid var(--border-color)";
+            whereInput.style.color = "var(--text-main)";
+            whereInput.style.padding = "6px 8px";
+            whereInput.style.borderRadius = "6px";
+            whereInput.style.fontSize = "12px";
+            whereInput.style.outline = "none";
+            whereInput.disabled = true;
+            whereInput.style.opacity = "0.4";
+
+            if (col.toLowerCase().includes("id") || col.toLowerCase().includes("number") || col.toLowerCase().includes("license")) {
+                whereCheck.checked = true;
+                whereInput.disabled = false;
+                whereInput.style.opacity = "1";
+            }
+
+            whereCheck.onchange = () => {
+                whereInput.disabled = !whereCheck.checked;
+                whereInput.style.opacity = whereCheck.checked ? "1" : "0.4";
+                buildFinalQuery();
+            };
+            whereInput.oninput = buildFinalQuery;
+
+            whereDiv.appendChild(whereCheck);
+            whereDiv.appendChild(whereInput);
+            row.appendChild(whereDiv);
+
+            area.appendChild(row);
+        });
+
+        buildFinalQuery();
+    }
+
+    // פונקציית הליבה שמייצרת ומפצלת לשאילתות, ומנטרלת את ה-UPDATE שורה אחר שורה
+        // פונקציית הליבה שמייצרת ומפצלת לשאילתות, ומנטרלת את ה-UPDATE שורה אחר שורה
+    function buildFinalQuery() {
+        if (!currentSelectedTableKey) return;
+
+        const tableData = DB_SCHEMA[currentSelectedTableKey];
+        const tableName = tableData.tableName;
+
+        // --- 1. בניית רכיבי ה-SELECT (עמודות שנבחרו לשליפה) ---
+        const selectCols = [];
+        document.querySelectorAll(".builder-select-col:checked").forEach(cb => {
+            selectCols.push(cb.value);
+        });
+        let selectFieldsText = selectCols.length > 0 ? "\n    " + selectCols.join(",\n    ") : " *";
+
+        // --- 2. בניית תנאי ה-WHERE (תנאי חיפוש - משותף ל-SELECT ול-UPDATE) ---
+        const whereClauses = [];
+        document.querySelectorAll(".builder-where-col:checked").forEach(cb => {
+            const colName = cb.value;
+            // קריאת הערך אך ורק משדה קלט החיפוש (WHERE)
+            const inputEl = document.querySelector(`.builder-where-input[data-column="${colName}"]`);
+            const val = inputEl ? inputEl.value.trim() : "";
+            const escapedVal = val.replace(/'/g, "''");
+            whereClauses.push(`${colName} = '${escapedVal}'`);
+        });
+
+        // --- 3. בניית ערכי העדכון המפורשים של ה-SET (עבור ה-UPDATE בלבד) ---
+        const setClauses = [];
+        document.querySelectorAll(".builder-set-col:checked").forEach(cb => {
+            const colName = cb.value;
+            // קריאת הערך אך ורק משדה קלט העדכון החדש (SET)
+            const inputEl = document.querySelector(`.builder-set-input[data-column="${colName}"]`);
+            const val = inputEl ? inputEl.value.trim() : "";
+            const escapedVal = val.replace(/'/g, "''");
+            setClauses.push(`${colName} = '${escapedVal}'`);
+        });
+
+        // --- 4. הרכבה והצגה של שאילתת ה-SELECT המשודרגת עם WITH (NOLOCK) ---
+        let selectQuery = `SELECT ${selectFieldsText}\nFROM \n    ${tableName} WITH (NOLOCK)`;
+        if (whereClauses.length > 0) {
+            selectQuery += `\nWHERE \n    ${whereClauses.join("\n    AND ")}`;
+        }
+        selectQuery += ";";
+        
+        if (document.getElementById("builderSelectOutputCode")) {
+            document.getElementById("builderSelectOutputCode").innerText = selectQuery;
+        }
+
+        // --- 5. הרכבה והצגה של שאילתת ה-UPDATE המאובטחת (הזרקת -- לכל שורה בנפרד) ---
+        let rawUpdateQuery = `UPDATE TOP (1) ${tableName}\nSET `;
+        if (setClauses.length > 0) {
+            rawUpdateQuery += "\n    " + setClauses.join(",\n    ");
+        } else {
+            rawUpdateQuery += "\n    [סמן שדות בעמודת SET והזן ערכים כדי להגדיר מה לעדכן]";
+        }
+        
+        if (whereClauses.length > 0) {
+            rawUpdateQuery += `\nWHERE \n    ${whereClauses.join("\n    AND ")}`;
+        } else {
+            rawUpdateQuery += `\nWHERE \n    [חובה לסמן שדות ב-WHERE ולהזין ערך למניעת עדכון גורף של כל הטבלה!]`;
+        }
+        rawUpdateQuery += ";";
+
+        // סריקה שורה אחר שורה והוספת -- בראש כל שורה בנפרד באופן קשיח ואוטומטי
+        let commentedUpdateQuery = rawUpdateQuery.split('\n').map(line => {
+            let trimmed = line.trim();
+            if (trimmed === '') return line;
+            if (trimmed.startsWith('--')) return line;
+            return '-- ' + line;
+        }).join('\n');
+        
+        if (document.getElementById("builderUpdateOutputCode")) {
+            document.getElementById("builderUpdateOutputCode").innerText = commentedUpdateQuery;
+        }
+    }
+
+    // ==========================================
+    // לוגיקת כלי 7: Unicode ⇄ מלל
+    // ==========================================
+    let currentUniMode = 'decode';
+
+    function setUniMode(mode, element) {
+        currentUniMode = mode;
+        const parent = element.parentElement;
+        parent.querySelectorAll('.segment-btn').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // פענוח כלל פורמטי הבריחה הנפוצים למלל קריא
+    function decodeAllEscapes(str) {
+        let s = str;
+
+        // \u{XXXXX}  (ES6, כולל תווים מעל BMP)
+        s = s.replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+        // \uXXXX  (זוגות surrogate מתחברים אוטומטית כשהם צמודים)
+        s = s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+        // \xXX
+        s = s.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+        // ישויות HTML: &#xHHHH;  ו-  &#NNNN;
+        s = s.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+        s = s.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+        // קידוד URL (UTF-8 percent-encoding) — רק אם קיימים אחוזים תקפים
+        if (/%[0-9a-fA-F]{2}/.test(s)) {
+            try { s = decodeURIComponent(s); } catch (e) { /* משאירים כפי שהוא אם לא תקין */ }
+        }
+        // בריחות JSON בסיסיות
+        s = s.replace(/\\n/g, '\n')
+             .replace(/\\t/g, '\t')
+             .replace(/\\r/g, '\r')
+             .replace(/\\"/g, '"')
+             .replace(/\\\//g, '/');
+
+        return s;
+    }
+
+    // קידוד: כל תו לא-ASCII הופך ל-\uXXXX (ASCII נשאר קריא)
+    function encodeToUnicode(str) {
+        let out = '';
+        for (const ch of str) {              // איטרציה לפי code point (תומך באמוג'י)
+            const cp = ch.codePointAt(0);
+            if (cp > 0xFFFF) {
+                const high = Math.floor((cp - 0x10000) / 0x400) + 0xD800;
+                const low  = ((cp - 0x10000) % 0x400) + 0xDC00;
+                out += '\\u' + high.toString(16).padStart(4, '0')
+                     + '\\u' + low.toString(16).padStart(4, '0');
+            } else if (cp > 0x7F) {
+                out += '\\u' + cp.toString(16).padStart(4, '0');
+            } else {
+                out += ch;
+            }
+        }
+        return out;
+    }
+
+    function processUnicode() {
+        const input = document.getElementById('uniInput').value;
+        const outputDiv = document.getElementById('uniOutput');
+        const errorDiv = document.getElementById('uniError');
+
+        errorDiv.style.display = 'none';
+        outputDiv.innerText = '';
+
+        if (!input) return;
+
+        try {
+            const result = currentUniMode === 'encode'
+                ? encodeToUnicode(input)
+                : decodeAllEscapes(input);
+
+            outputDiv.innerText = result;
+
+            // כיוון תצוגה אוטומטי — RTL לתוצאה עברית, אחרת LTR
+            const isRtl = /[\u0590-\u05FF\u0600-\u06FF]/.test(result);
+            outputDiv.style.direction = isRtl && currentUniMode === 'decode' ? 'rtl' : 'ltr';
+            outputDiv.style.textAlign = isRtl && currentUniMode === 'decode' ? 'right' : 'left';
+        } catch (e) {
+            errorDiv.innerText = 'שגיאה בהמרה: ' + e.message;
+            errorDiv.style.display = 'block';
+        }
+    }
+</script>
+
+<!-- ============================================================
+     שכבת שיפור חווית משתמש · אדיטיבית בלבד · לא נוגעת בלוגיקת ה-SQL
+     ============================================================ -->
+<script>
+(function(){
+    'use strict';
+    if (window.__uxEnhanced) return;
+    window.__uxEnhanced = true;
+
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---- טוסט צף ---- */
+    function host(){
+        var h = document.getElementById('toastHost');
+        if(!h){ h = document.createElement('div'); h.id = 'toastHost'; document.body.appendChild(h); }
+        return h;
+    }
+    function showToast(msg){
+        var t = document.createElement('div');
+        t.className = 'toast';
+        t.innerHTML = '<span class="toast-ic">✓</span><span></span>';
+        t.lastChild.textContent = msg;
+        host().appendChild(t);
+        setTimeout(function(){
+            t.classList.add('leaving');
+            setTimeout(function(){ t.remove(); }, 320);
+        }, 1700);
+    }
+    /* חשיפת הטוסט ל-copyText — מופעל רק כשההעתקה הצליחה בפועל */
+    window.showCopyToast = showToast;
+
+    /* ---- אפקט גל לחיצה ---- */
+    document.addEventListener('click', function(e){
+        if (reduceMotion) return;
+        var btn = e.target.closest('button.btn-main, button.btn-copy, .segment-btn, .tab-btn');
+        if (!btn) return;
+        var rect = btn.getBoundingClientRect();
+        var size = Math.max(rect.width, rect.height);
+        var r = document.createElement('span');
+        r.className = 'ripple';
+        r.style.width = r.style.height = size + 'px';
+        r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        r.style.top  = (e.clientY - rect.top  - size / 2) + 'px';
+        if (btn.classList.contains('tab-btn') || btn.classList.contains('segment-btn')) {
+            r.style.background = 'rgba(212,175,106,.30)';
+        }
+        btn.appendChild(r);
+        setTimeout(function(){ r.remove(); }, 600);
+    }, true);
+
+    /* ---- הבזק עדין בכל פעם שתיבת פלט מתעדכנת ---- */
+    function watchOutputs(){
+        var boxes = document.querySelectorAll('.out, .compare-view');
+        boxes.forEach(function(box){
+            var obs = new MutationObserver(function(){
+                if (box.textContent.trim().length) {
+                    box.classList.remove('flash');
+                    void box.offsetWidth; /* reflow כדי לאתחל את האנימציה */
+                    box.classList.add('flash');
+                }
+            });
+            obs.observe(box, { childList: true, characterData: true, subtree: true });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+        watchOutputs();
+    });
+})();
+</script>
+<script>
+const crmQueryTemplate = "DECLARE @EntitySearch NVARCHAR(100) = N'%שם טבלה%'; \nDECLARE @FieldSearch NVARCHAR(100) = N'%שם שדה%'; \n\nSELECT \n    e.Name AS [שם_ישות_בCRM],\n    e.BaseTableName AS [טבלת_בסיס_בSQL],\n    a.Name AS [שם_שדה_לוגי],\n    at.Description AS [סוג_השדה],\n    ll_he.Label AS [תווית_בעברית],\n    ll_en.Label AS [תווית_באנגלית],\n    -- שליפת ערכים בעברית או באנגלית כגיבוי\n    STUFF((\n        SELECT DISTINCT ' | ' + CAST(sm.AttributeValue AS VARCHAR(20)) + ' = ' + sm.Value\n        FROM dbo.StringMapBase AS sm WITH (NOLOCK)\n        WHERE sm.ObjectTypeCode = e.ObjectTypeCode\n          AND sm.AttributeName = a.Name\n          AND sm.LangId IN (1037, 1033)\n        FOR XML PATH(''), TYPE\n    ).value('.', 'NVARCHAR(MAX)'), 1, 3, '') AS [מפת_ערכים]\nFROM MetadataSchema.Attribute AS a WITH (NOLOCK)\nINNER JOIN MetadataSchema.Entity AS e WITH (NOLOCK)\n    ON a.EntityId = e.EntityId\nLEFT JOIN MetadataSchema.AttributeTypes AS at WITH (NOLOCK)\n    ON a.AttributeTypeId = at.AttributeTypeId\nLEFT JOIN MetadataSchema.LocalizedLabel AS ll_he WITH (NOLOCK)\n    ON a.AttributeId = ll_he.ObjectId \n    AND ll_he.ObjectColumnName = 'DisplayName' \n    AND ll_he.LanguageId = 1037\nLEFT JOIN MetadataSchema.LocalizedLabel AS ll_en WITH (NOLOCK)\n    ON a.AttributeId = ll_en.ObjectId \n    AND ll_en.ObjectColumnName = 'DisplayName' \n    AND ll_en.LanguageId = 1033\nWHERE (e.Name LIKE @EntitySearch OR e.BaseTableName LIKE @EntitySearch)\n  AND a.Name LIKE @FieldSearch\n  AND e.IsIntersect = 0\nORDER BY e.Name, a.Name;";
+const libKey='sqlToolkit.library.v1';
+const libDefault=()=>({categories:[{id:'bam',name:'בע״מ'}],queries:[{id:'crm',cat:'bam',name:'חיפוש עמודות ב CRM בע"מ',desc:'חיפוש ישויות, טבלאות, שדות, תוויות ומפת ערכים ב-Dynamics CRM',code:crmQueryTemplate,params:true}]});
+let libData=libDefault(),libFilter='all',libSelected='crm',libEditing=null;
+const libEl=id=>document.getElementById(id);
+try{const saved=localStorage.getItem(libKey);if(saved)libData=libValidate(JSON.parse(saved));}catch(e){libEl('libStatus').textContent='לא ניתן לטעון את האחסון המקומי; מומלץ לייצא גיבוי.';}
+function libValidate(x){if(!x||!Array.isArray(x.categories)||!Array.isArray(x.queries))throw Error('גיבוי לא תקין');const cats=new Set(),qs=new Set();for(const c of x.categories){if(typeof c.id!=='string'||c.id==='all'||cats.has(c.id)||typeof c.name!=='string'||!c.name.trim())throw Error('קטגוריה לא תקינה');cats.add(c.id)}for(const q of x.queries){if(typeof q.id!=='string'||qs.has(q.id)||!cats.has(q.cat)||typeof q.name!=='string'||typeof q.code!=='string'||typeof q.desc!=='string')throw Error('שאילתה לא תקינה');qs.add(q.id)}return x;}
+function libSave(){try{localStorage.setItem(libKey,JSON.stringify(libData));libEl('libStatus').textContent='השינויים נשמרו מקומית · מומלץ לייצא גיבוי';}catch(e){libEl('libStatus').textContent='השמירה המקומית נכשלה — ייצא גיבוי לפני סגירה!';}}
+function libId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
+function libButton(label,count,active,fn){const b=document.createElement('button');b.type='button';b.className='lib-item'+(active?' active':'');const t=document.createElement('span');t.textContent=label;b.append(t);if(count!==null){const c=document.createElement('small');c.textContent=count;b.append(c)}b.onclick=fn;return b}
+function libRender(){const cats=libEl('libCats'),list=libEl('libList');cats.replaceChildren();list.replaceChildren();cats.append(libButton('כל השאילתות',libData.queries.length,libFilter==='all',()=>{libFilter='all';libRender()}));for(const c of libData.categories){const row=document.createElement('div');row.className='lib-cat-row';row.append(libButton(c.name,libData.queries.filter(q=>q.cat===c.id).length,libFilter===c.id,()=>{libFilter=c.id;libRender()}));const edit=document.createElement('button');edit.className='segment-btn';edit.textContent='⋯';edit.title='שינוי שם קטגוריה';edit.onclick=()=>libCategory(c.id);row.append(edit);cats.append(row)}const terms=libEl('libSearch').value.toLowerCase().trim().split(/\s+/).filter(Boolean);const matches=libData.queries.filter(q=>(libFilter==='all'||q.cat===libFilter)&&terms.every(t=>(q.name+' '+q.desc+' '+q.code).toLowerCase().includes(t)));libEl('libCount').textContent=matches.length+' תוצאות';if(!matches.some(q=>q.id===libSelected))libSelected=matches[0]?.id||null;for(const q of matches)list.append(libButton(q.name,null,q.id===libSelected,()=>{libSelected=q.id;resetCrmQuery();libRender()}));if(!matches.length){const p=document.createElement('p');p.style.padding='8px';p.style.color='var(--text-muted)';p.textContent='אין שאילתות מתאימות';list.append(p)}libShow();}
+function libShow(){const q=libData.queries.find(q=>q.id===libSelected);libEl('libEmpty').hidden=!!q;libEl('libDetail').hidden=!q;if(!q)return;libEl('libTitle').textContent=q.name;libEl('libBadge').textContent=libData.categories.find(c=>c.id===q.cat)?.name||'';libEl('libDescription').textContent=q.desc;libEl('libParams').hidden=!q.params;updateCrmQuery();}
+function updateCrmQuery(){const q=libData.queries.find(q=>q.id===libSelected);if(!q)return;let sql=q.code;const entity=libEl('crmEntitySearch').value.trim(),field=libEl('crmFieldSearch').value.trim();const pattern=v=>(v?'%'+v+'%':'%').replace(/'/g,"''");if(q.params&&(entity||field))sql=sql.replace(/(DECLARE\s+@(EntitySearch|FieldSearch)\s+NVARCHAR\(100\)\s*=\s*)N'(?:''|[^'])*'/gi,(_,prefix,k)=>prefix+"N'"+pattern(k.toLowerCase()==='entitysearch'?entity:field)+"'");libEl('crmQueryOutput').value=sql;}
+function resetCrmQuery(){libEl('crmEntitySearch').value='';libEl('crmFieldSearch').value='';updateCrmQuery();}
+let libCategoryEditing=null,libAfterCategory=false;
+function libCategory(id,after=false){const c=libData.categories.find(c=>c.id===id);libCategoryEditing=c?.id||null;libAfterCategory=after;libEl('libCategoryTitle').textContent=c?'שינוי שם קטגוריה':'קטגוריה חדשה';libEl('libCategoryName').value=c?.name||'';libEl('libCategoryError').hidden=true;libEl('libCategoryDialog').showModal();libEl('libCategoryName').focus();}
+libEl('libCategoryForm').addEventListener('submit',e=>{e.preventDefault();const name=libEl('libCategoryName').value.trim(),err=libEl('libCategoryError');if(!name||libData.categories.some(c=>c.id!==libCategoryEditing&&c.name.toLowerCase()===name.toLowerCase())){err.textContent=name?'קטגוריה בשם זה כבר קיימת':'יש להזין שם קטגוריה';err.hidden=false;return;}const c=libData.categories.find(c=>c.id===libCategoryEditing);if(c)c.name=name;else{libFilter=libId();libData.categories.push({id:libFilter,name});libEl('libSearch').value='';}libSave();libRender();libEl('libCategoryDialog').close();if(libAfterCategory)libEdit(true);});
+function libEdit(isNew){const q=isNew?null:libData.queries.find(q=>q.id===libSelected);if(!isNew&&!q)return;if(!libData.categories.length){libCategory(undefined,true);return;}libEditing=q?.id||null;libEl('libFormTitle').textContent=q?'עריכת שאילתה':'שאילתה חדשה';libEl('libName').value=q?.name||'';libEl('libDesc').value=q?.desc||'';libEl('libCode').value=q?.code||'';const sel=libEl('libCat');sel.replaceChildren();for(const c of libData.categories){const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.append(o)}sel.value=q?.cat||(libFilter==='all'?libData.categories[0].id:libFilter);libEl('libDialog').showModal();}
+libEl('libForm').addEventListener('submit',e=>{e.preventDefault();const name=libEl('libName').value.trim(),code=libEl('libCode').value;if(!name||!code.trim())return alert('יש למלא שם וקוד');const old=libData.queries.find(q=>q.id===libEditing);const q={id:old?.id||libId(),cat:libEl('libCat').value,name,desc:libEl('libDesc').value.trim(),code,params:/DECLARE\s+@EntitySearch\s+NVARCHAR\(100\)\s*=\s*N'/i.test(code)&&/DECLARE\s+@FieldSearch\s+NVARCHAR\(100\)\s*=\s*N'/i.test(code)};if(old)Object.assign(old,q);else libData.queries.push(q);libSelected=q.id;libFilter=q.cat;libEl('libSearch').value='';resetCrmQuery();libSave();libEl('libDialog').close();libRender()});
+function libDelete(){const q=libData.queries.find(q=>q.id===libSelected);if(q&&confirm('למחוק את '+q.name+'?')){libData.queries=libData.queries.filter(x=>x.id!==q.id);libSelected=null;libSave();libRender()}}
+function libExport(){const url=URL.createObjectURL(new Blob([JSON.stringify(libData,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SQL-Toolkit-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function libImportFile(input){try{if(!input.files[0])return;const data=libValidate(JSON.parse(await input.files[0].text()));if(!confirm('הייבוא יחליף את הספרייה הנוכחית. להמשיך?'))return;libData=data;libFilter='all';libSelected=null;libEl('libSearch').value='';libSave();libRender()}catch(e){alert('לא ניתן לייבא: '+e.message)}finally{input.value=''}}
+function portalRefresh(){libEl('homeCategories').textContent=libData.categories.length;libEl('homeQueries').textContent=libData.queries.length;}
+libRender();portalRefresh();
+</script>
+</body>
+</html>
