@@ -1,42 +1,20 @@
-שלב 1 – פתיחת SSIS
-פתח את Visual Studio 2019 ואת פרויקט ה־Integration Services שלך.
+SET NOCOUNT ON;
 
-הוסף Package חדש בשם:
-CRM_Admin_Audit.dtsx
+SELECT DISTINCT
+    SU.SystemUserId,
+    SU.FullName,
+    SU.DomainName,
+    SU.Title,
+    SU.IsDisabled
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
+    ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK)
+    ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator'
+ORDER BY SU.FullName, SU.SystemUserId;
 
-
-בתחתית המסך, תחת Connection Managers, בחר את החיבור הקיים שבאמצעותו אתה מצליח להריץ שאילתות CRM ב־SSIS.
-
-לא נגדיר שוב ConnectionString ב־C#. כל השליפות ישתמשו בחיבור של SSIS.
-שלב 2 – יצירת משתנים לשמירת התוצאות
-לחץ קליק ימני בשטח הריק של ה־Control Flow ובחר Variables.
-
-צור 19 משתנים ברמת ה־Package:
-Name	Data Type
-R00	Object
-R01	Object
-R02	Object
-R03	Object
-R04	Object
-R05	Object
-R06	Object
-R07	Object
-R08	Object
-R09	Object
-R10	Object
-R11	Object
-R12	Object
-R13	Object
-R14	Object
-R15	Object
-R16	Object
-R17	Object
-R18	Object
-
-כל משתנה ישמור את תוצאות השליפה המתאימה.
-שלב 3 – יצירת השליפה הראשונה
-גרור Execute SQL Task מתוך ה־SSIS Toolbox אל ה־Control Flow.
-
-שנה את שם הרכיב ל־00 - Admins.
-
-לחץ עליו פעמיים והגדר:
+IF @@ROWCOUNT = 0
+BEGIN
+    RAISERROR(N'No administrators found.', 16, 1);
+END;
