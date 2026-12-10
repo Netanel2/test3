@@ -1,100 +1,477 @@
-2. הגדרות General
-שדה	ערך
-Name	04 - Fund Transfers Out
-TimeOut	1800
-ConnectionType	כמו ברכיב הקודם
-Connection	אותו חיבור SQL
-ResultSet	Full result set
-SQLSourceType	Direct input
+1. הוספת Script Task
+גרור Script Task מה־SSIS Toolbox אל ה־Control Flow וחבר אותו באמצעות החץ הירוק לרכיב 04.
 
-3. SQLStatement
-תדביק את הקוד הבא:
+לחץ עליו פעמיים.
 
-SET NOCOUNT ON;
+בשדה ReadOnlyVariables תכניס את המשתנים הבאים:
+User::R00,User::R01,User::R02,User::R03,User::R04
 
-DECLARE @DateFrom date = '20260701';
-DECLARE @DateTo date = '20260930';
 
-DECLARE @DateToExclusive datetime =
-    DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+לאחר מכן לחץ על Edit Script.
+2. הוספת Reference
+בחלון שנפתח, בצד ימין ב־Solution Explorer:
+- קליק ימני על References.
+- לחץ על Add Reference.
+- תחת Assemblies → Framework חפש וסמן WindowsBase.
+- לחץ OK.
+אין צורך להתקין ספריות חיצוניות או להגדיר חיבור נוסף ל־SQL.
+3. הכנסת קוד C#
+בחלון הקוד שנפתח, פתח את ScriptMain.cs, מחק את הקוד הקיים והדבק את הקוד הבא.
 
-DECLARE @Admins TABLE
-(
-    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
-);
+חשוב: בשורת ה־namespace השאר את השם המקורי שמופיע אצלך ב־Script Task.
 
-INSERT INTO @Admins (SystemUserId)
-SELECT DISTINCT SU.SystemUserId
-FROM SystemUser AS SU WITH (NOLOCK)
-INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
-    ON SU.SystemUserId = SUR.SystemUserId
-INNER JOIN Role AS R WITH (NOLOCK)
-    ON SUR.RoleId = R.RoleId
-WHERE R.Name = N'System Administrator';
+using System;
+using System.Data;
+using System.Data.OleDb;
+using System.IO;
+using System.IO.Packaging;
+using System.Xml;
+using System.Text;
+using System.Globalization;
+using Microsoft.SqlServer.Dts.Runtime;
 
-IF NOT EXISTS (SELECT 1 FROM @Admins)
-BEGIN
-    RAISERROR(N'No administrators found.', 16, 1);
-    RETURN;
-END;
+namespace ST_CRM_Audit
+{
+    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
+    public partial class ScriptMain :
+        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
+    {
+        private const string ExcelNs =
+            "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
-DECLARE @Interfaces TABLE
-(
-    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
-);
+        private const string RelNs =
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-INSERT INTO @Interfaces (SystemUserId)
-VALUES
-('258AA730-3380-E611-A91E-005056B0BB94'),
-('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
+        private static readonly string[] SheetNames =
+        {
+            "00. רשימת אדמינים",
+            "01. בקשות הלוואה",
+            "02. בקשת העברה",
+            "03. הגדרות עמלות",
+            "04. העברות קופה החוצה"
+        };
 
-SELECT
-    N'העברות קופה החוצה' AS ReportName,
-    Gen_customercareId,
-    gen_customeraccountName,
-    CreatedOn,
-    CreatedByName,
+        public void Main()
+        {
+            string tempPath = null;
 
-    CASE
-        WHEN CreatedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'נוצר ע"י ממשק'
+            try
+            {
+                string desktop = Environment.GetFolderPath(
+                    Environment.SpecialFolder.DesktopDirectory);
 
-        WHEN CreatedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא נוצר ע"י אדמין'
+                if (!Directory.Exists(desktop))
+                    throw new Exception("Desktop not found.");
 
-        ELSE '   '
-    END AS CreatedBy_comments,
+                string filePath = Path.Combine(
+                    desktop,
+                    "CRM_Admin_Audit_TEST_" +
+                    DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") +
+                    ".xlsx");
 
-    ModifiedOn,
-    ModifiedByName,
+                tempPath = filePath + "." +
+                    Guid.NewGuid().ToString("N") + ".tmp";
 
-    CASE
-        WHEN ModifiedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'השתנה ע"י ממשק'
+                using (Package package = Package.Open(
+                    tempPath,
+                    FileMode.CreateNew,
+                    FileAccess.ReadWrite))
+                {
+                    Uri workbookUri = new Uri(
+                        "/xl/workbook.xml",
+                        UriKind.Relative);
 
-        WHEN ModifiedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא השתנה ע"י אדמין'
+                    PackagePart workbook = package.CreatePart(
+                        workbookUri,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
+                        CompressionOption.Normal);
 
-        ELSE '   '
-    END AS ModifiedBy_comments
+                    package.CreateRelationship(
+                        workbookUri,
+                        TargetMode.Internal,
+                        RelNs + "/officeDocument");
 
-FROM Gen_customercare WITH (NOLOCK)
+                    for (int i = 0; i < SheetNames.Length; i++)
+                    {
+                        string variableName =
+                            "User::R" + i.ToString("00");
 
-WHERE
-(
-    CreatedOn >= @DateFrom
-    AND CreatedOn < @DateToExclusive
-    AND CreatedBy IN
-        (SELECT SystemUserId FROM @Admins)
-)
-OR
-(
-    ModifiedOn >= @DateFrom
-    AND ModifiedOn < @DateToExclusive
-    AND ModifiedBy IN
-        (SELECT SystemUserId FROM @Admins)
-);
+                        object result =
+                            Dts.Variables[variableName].Value;
+
+                        DataTable table = GetDataTable(result);
+
+                        int sheetNumber = i + 1;
+
+                        Uri sheetUri = new Uri(
+                            "/xl/worksheets/sheet" +
+                            sheetNumber + ".xml",
+                            UriKind.Relative);
+
+                        PackagePart worksheet =
+                            package.CreatePart(
+                                sheetUri,
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml",
+                                CompressionOption.Normal);
+
+                        workbook.CreateRelationship(
+                            new Uri(
+                                "worksheets/sheet" +
+                                sheetNumber + ".xml",
+                                UriKind.Relative),
+                            TargetMode.Internal,
+                            RelNs + "/worksheet",
+                            "rId" + sheetNumber);
+
+                        WriteWorksheet(worksheet, table);
+
+                        bool fireAgain = true;
+
+                        Dts.Events.FireInformation(
+                            0,
+                            "Excel Export",
+                            SheetNames[i] + ": " +
+                            table.Rows.Count + " rows",
+                            "",
+                            0,
+                            ref fireAgain);
+                    }
+
+                    WriteWorkbook(workbook);
+                }
+
+                File.Move(tempPath, filePath);
+                tempPath = null;
+
+                bool successInfo = true;
+
+                Dts.Events.FireInformation(
+                    0,
+                    "Excel Export",
+                    "Excel created: " + filePath,
+                    "",
+                    0,
+                    ref successInfo);
+
+                Dts.TaskResult =
+                    (int)DTSExecResult.Success;
+            }
+            catch (Exception ex)
+            {
+                if (tempPath != null)
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                Dts.Events.FireError(
+                    0,
+                    "Excel Export",
+                    ex.ToString(),
+                    "",
+                    0);
+
+                Dts.TaskResult =
+                    (int)DTSExecResult.Failure;
+            }
+        }
+
+        private static DataTable GetDataTable(object result)
+        {
+            if (result == null || result == DBNull.Value)
+                throw new Exception("SQL result is empty.");
+
+            // ADO.NET Connection Manager
+            if (result is DataSet)
+            {
+                DataSet ds = (DataSet)result;
+
+                if (ds.Tables.Count == 0)
+                    throw new Exception("No result table found.");
+
+                return ds.Tables[0];
+            }
+
+            if (result is DataTable)
+                return (DataTable)result;
+
+            // OLE DB Connection Manager
+            DataTable table = new DataTable();
+
+            using (OleDbDataAdapter adapter =
+                new OleDbDataAdapter())
+            {
+                adapter.Fill(table, result);
+            }
+
+            return table;
+        }
+
+        private static void WriteWorkbook(
+            PackagePart workbook)
+        {
+            using (XmlWriter writer =
+                CreateWriter(workbook))
+            {
+                writer.WriteStartDocument();
+
+                writer.WriteStartElement(
+                    "workbook", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "xmlns", "r", null, RelNs);
+
+                writer.WriteStartElement(
+                    "bookViews", ExcelNs);
+
+                writer.WriteStartElement(
+                    "workbookView", ExcelNs);
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+
+                writer.WriteStartElement(
+                    "sheets", ExcelNs);
+
+                for (int i = 0; i < SheetNames.Length; i++)
+                {
+                    writer.WriteStartElement(
+                        "sheet", ExcelNs);
+
+                    writer.WriteAttributeString(
+                        "name", SheetNames[i]);
+
+                    writer.WriteAttributeString(
+                        "sheetId", (i + 1).ToString());
+
+                    writer.WriteAttributeString(
+                        "r", "id", RelNs,
+                        "rId" + (i + 1));
+
+                    writer.WriteEndElement();
+                }
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndDocument();
+            }
+        }
+
+        private static void WriteWorksheet(
+            PackagePart worksheet,
+            DataTable table)
+        {
+            if (table.Columns.Count == 0)
+                throw new Exception("No columns found.");
+
+            if (table.Rows.Count > 1048575)
+                throw new Exception("Excel row limit exceeded.");
+
+            using (XmlWriter writer =
+                CreateWriter(worksheet))
+            {
+                writer.WriteStartDocument();
+
+                writer.WriteStartElement(
+                    "worksheet", ExcelNs);
+
+                // Right-to-left
+                writer.WriteStartElement(
+                    "sheetViews", ExcelNs);
+
+                writer.WriteStartElement(
+                    "sheetView", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "workbookViewId", "0");
+
+                writer.WriteAttributeString(
+                    "rightToLeft", "1");
+
+                // Freeze first row
+                writer.WriteStartElement(
+                    "pane", ExcelNs);
+
+                writer.WriteAttributeString("ySplit", "1");
+                writer.WriteAttributeString("topLeftCell", "A2");
+                writer.WriteAttributeString("activePane", "bottomLeft");
+                writer.WriteAttributeString("state", "frozen");
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+
+                // Column widths
+                writer.WriteStartElement("cols", ExcelNs);
+                writer.WriteStartElement("col", ExcelNs);
+
+                writer.WriteAttributeString("min", "1");
+
+                writer.WriteAttributeString(
+                    "max", table.Columns.Count.ToString());
+
+                writer.WriteAttributeString("width", "35");
+                writer.WriteAttributeString("customWidth", "1");
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+
+                writer.WriteStartElement(
+                    "sheetData", ExcelNs);
+
+                // Headers
+                writer.WriteStartElement("row", ExcelNs);
+                writer.WriteAttributeString("r", "1");
+
+                for (int col = 0;
+                    col < table.Columns.Count; col++)
+                {
+                    WriteCell(
+                        writer,
+                        ColumnName(col + 1) + "1",
+                        table.Columns[col].ColumnName);
+                }
+
+                writer.WriteEndElement();
+
+                // Data
+                int rowNumber = 1;
+
+                foreach (DataRow row in table.Rows)
+                {
+                    rowNumber++;
+
+                    writer.WriteStartElement(
+                        "row", ExcelNs);
+
+                    writer.WriteAttributeString(
+                        "r", rowNumber.ToString());
+
+                    for (int col = 0;
+                        col < table.Columns.Count; col++)
+                    {
+                        if (row.IsNull(col))
+                            continue;
+
+                        WriteCell(
+                            writer,
+                            ColumnName(col + 1) + rowNumber,
+                            row[col]);
+                    }
+
+                    writer.WriteEndElement();
+                }
+
+                writer.WriteEndElement();
+
+                // Auto filter
+                writer.WriteStartElement(
+                    "autoFilter", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "ref",
+                    "A1:" +
+                    ColumnName(table.Columns.Count) +
+                    rowNumber);
+
+                writer.WriteEndElement();
+
+                writer.WriteEndElement();
+                writer.WriteEndDocument();
+            }
+        }
+
+        private static void WriteCell(
+            XmlWriter writer,
+            string reference,
+            object value)
+        {
+            string text;
+
+            if (value is DateTime)
+            {
+                text = ((DateTime)value).ToString(
+                    "yyyy-MM-dd HH:mm:ss",
+                    CultureInfo.InvariantCulture);
+            }
+            else if (value is byte[])
+            {
+                text = Convert.ToBase64String(
+                    (byte[])value);
+            }
+            else
+            {
+                text = Convert.ToString(
+                    value,
+                    CultureInfo.InvariantCulture);
+            }
+
+            if (text.Length > 32767)
+                throw new Exception(
+                    "Excel cell limit exceeded.");
+
+            writer.WriteStartElement("c", ExcelNs);
+
+            writer.WriteAttributeString("r", reference);
+            writer.WriteAttributeString("t", "inlineStr");
+
+            writer.WriteStartElement("is", ExcelNs);
+            writer.WriteStartElement("t", ExcelNs);
+
+            writer.WriteAttributeString(
+                "xml", "space",
+                "http://www.w3.org/XML/1998/namespace",
+                "preserve");
+
+            writer.WriteString(text);
+
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+        }
+
+        private static XmlWriter CreateWriter(
+            PackagePart part)
+        {
+            XmlWriterSettings settings =
+                new XmlWriterSettings();
+
+            settings.Encoding =
+                new UTF8Encoding(false);
+
+            settings.CloseOutput = true;
+
+            return XmlWriter.Create(
+                part.GetStream(
+                    FileMode.Create,
+                    FileAccess.Write),
+                settings);
+        }
+
+        private static string ColumnName(int column)
+        {
+            string name = "";
+
+            while (column > 0)
+            {
+                column--;
+
+                name =
+                    (char)('A' + column % 26) + name;
+
+                column /= 26;
+            }
+
+            return name;
+        }
+    }
+}
+
+
+
+4. שמירה והרצה
