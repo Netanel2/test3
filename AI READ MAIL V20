@@ -1,14 +1,16 @@
-2. לחץ פעמיים על הרכיב החדש
-תחת General תגדיר:
+שלב 2 – הגדרות General
+לחץ פעמיים על הרכיב החדש והגדר:
 שדה	ערך
-Name	01 - Loan Requests
+Name	02 - Transfer Requests
 TimeOut	1800
-ConnectionType	כמו ברכיב 00
-Connection	אותו חיבור של רכיב 00
+ConnectionType	כמו ברכיב הקודם
+Connection	אותו חיבור SQL
 ResultSet	Full result set
 SQLSourceType	Direct input
 
-3. בשדה SQLStatement תדביק את הקוד הבא
+שלב 3 – SQLStatement
+תדביק את הקוד הבא:
+
 SET NOCOUNT ON;
 
 DECLARE @DateFrom date = '20260701';
@@ -47,23 +49,16 @@ VALUES
 ('258AA730-3380-E611-A91E-005056B0BB94'),
 ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
 
-DECLARE @AdditionalInterface uniqueidentifier =
-'545AF871-1400-EC11-8144-000C299666B1';
-
 SELECT
-    N'בקשות הלוואה' AS ReportName,
-    gen_loanrequestId,
-    gen_name,
+    N'בקשת העברה' AS ReportName,
+    Gen_customercareId,
+    gen_customeraccountName,
     CreatedOn,
     CreatedByName,
 
     CASE
         WHEN CreatedBy IN
-        (
-            SELECT SystemUserId FROM @Interfaces
-            UNION ALL
-            SELECT @AdditionalInterface
-        )
+        (SELECT SystemUserId FROM @Interfaces)
         THEN N'נוצר ע"י ממשק'
 
         WHEN CreatedBy NOT IN
@@ -78,11 +73,7 @@ SELECT
 
     CASE
         WHEN ModifiedBy IN
-        (
-            SELECT SystemUserId FROM @Interfaces
-            UNION ALL
-            SELECT @AdditionalInterface
-        )
+        (SELECT SystemUserId FROM @Interfaces)
         THEN N'השתנה ע"י ממשק'
 
         WHEN ModifiedBy NOT IN
@@ -92,7 +83,7 @@ SELECT
         ELSE '   '
     END AS ModifiedBy_comments
 
-FROM gen_loanrequest WITH (NOLOCK)
+FROM Gen_customercare WITH (NOLOCK)
 
 WHERE
 (
@@ -108,3 +99,14 @@ OR
     AND ModifiedBy IN
         (SELECT SystemUserId FROM @Admins)
 );
+
+
+
+שמרתי על הלוגיקה של השליפה המקורית שלך ועל טווח התאריכים הקיים. הקוד מיועד להרצה באמצעות החיבור הקיים של SSIS, ללא פקודת USE.
+שלב 4 – Result Set
+עבור ל־Result Set ולחץ על Add.
+Execute SQL Task Editor
+GeneralParameter MappingResult Set
+Expressions
+Result Name	Variable Name
+0	User::R02
