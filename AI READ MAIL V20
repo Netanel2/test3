@@ -1,20 +1,110 @@
+2. לחץ פעמיים על הרכיב החדש
+תחת General תגדיר:
+שדה	ערך
+Name	01 - Loan Requests
+TimeOut	1800
+ConnectionType	כמו ברכיב 00
+Connection	אותו חיבור של רכיב 00
+ResultSet	Full result set
+SQLSourceType	Direct input
+
+3. בשדה SQLStatement תדביק את הקוד הבא
 SET NOCOUNT ON;
 
-SELECT DISTINCT
-    SU.SystemUserId,
-    SU.FullName,
-    SU.DomainName,
-    SU.Title,
-    SU.IsDisabled
+DECLARE @DateFrom date = '20260701';
+DECLARE @DateTo date = '20260930';
+
+DECLARE @DateToExclusive datetime =
+    DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE
+(
+    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
+);
+
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
 FROM SystemUser AS SU WITH (NOLOCK)
 INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
     ON SU.SystemUserId = SUR.SystemUserId
 INNER JOIN Role AS R WITH (NOLOCK)
     ON SUR.RoleId = R.RoleId
-WHERE R.Name = N'System Administrator'
-ORDER BY SU.FullName, SU.SystemUserId;
+WHERE R.Name = N'System Administrator';
 
-IF @@ROWCOUNT = 0
+IF NOT EXISTS (SELECT 1 FROM @Admins)
 BEGIN
     RAISERROR(N'No administrators found.', 16, 1);
+    RETURN;
 END;
+
+DECLARE @Interfaces TABLE
+(
+    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
+);
+
+INSERT INTO @Interfaces (SystemUserId)
+VALUES
+('258AA730-3380-E611-A91E-005056B0BB94'),
+('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
+
+DECLARE @AdditionalInterface uniqueidentifier =
+'545AF871-1400-EC11-8144-000C299666B1';
+
+SELECT
+    N'בקשות הלוואה' AS ReportName,
+    gen_loanrequestId,
+    gen_name,
+    CreatedOn,
+    CreatedByName,
+
+    CASE
+        WHEN CreatedBy IN
+        (
+            SELECT SystemUserId FROM @Interfaces
+            UNION ALL
+            SELECT @AdditionalInterface
+        )
+        THEN N'נוצר ע"י ממשק'
+
+        WHEN CreatedBy NOT IN
+        (SELECT SystemUserId FROM @Admins)
+        THEN N'לא נוצר ע"י אדמין'
+
+        ELSE '   '
+    END AS CreatedBy_comments,
+
+    ModifiedOn,
+    ModifiedByName,
+
+    CASE
+        WHEN ModifiedBy IN
+        (
+            SELECT SystemUserId FROM @Interfaces
+            UNION ALL
+            SELECT @AdditionalInterface
+        )
+        THEN N'השתנה ע"י ממשק'
+
+        WHEN ModifiedBy NOT IN
+        (SELECT SystemUserId FROM @Admins)
+        THEN N'לא השתנה ע"י אדמין'
+
+        ELSE '   '
+    END AS ModifiedBy_comments
+
+FROM gen_loanrequest WITH (NOLOCK)
+
+WHERE
+(
+    CreatedOn >= @DateFrom
+    AND CreatedOn < @DateToExclusive
+    AND CreatedBy IN
+        (SELECT SystemUserId FROM @Admins)
+)
+OR
+(
+    ModifiedOn >= @DateFrom
+    AND ModifiedOn < @DateToExclusive
+    AND ModifiedBy IN
+        (SELECT SystemUserId FROM @Admins)
+);
