@@ -1,4 +1,2 @@
-SELECT
-    @@SERVERNAME AS ServerName,
-    SYSTEM_USER AS LoginUser,
-    HAS_DBACCESS('ALTSHULER_MSCRM') AS HasAccess;
+ServerName	LoginUser	HasAccess
+QSQL	ALTSHULER\netanelma	NULL
