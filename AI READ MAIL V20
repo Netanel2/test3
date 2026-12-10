@@ -1,35 +1,17 @@
-Execute SQL Task Editor
-GeneralParameter Mapping
-Result SetExpressions
-שורה ראשונה
-Variable Name
-User::DateFrom
+1. בחלון Variables קיימים המשתנים:
+Name	Data Type
+DateFrom	DateTime
+DateTo	DateTime
+R05	Object
 
-Direction
-Input
+2. בחלון General מוגדר:
+שדה	ערך
+BypassPrepare	True
+ResultSet	Full result set
 
-Data Type
-DBTIMESTAMP
+3. בחלון Parameter Mapping מוגדר:
+Variable Name	Direction	Data Type	Parameter Name	Parameter Size
+User::DateFrom	Input	DBTIMESTAMP	0	-1
+User::DateTo	Input	DBTIMESTAMP	1	-1
 
-Parameter Name
-0
-
-Parameter Size
--1
-
-
-שורה שנייה
-Variable Name
-User::DateTo
-
-Direction
-Input
-
-Data Type
-DBTIMESTAMP
-
-Parameter Name
-1
-
-Parameter Size
--1
+המיפוי הזה מתאים לחיבור OLE DB.
