@@ -1,2 +1,19 @@
-ServerName	LoginUser	HasAccess
-QSQL	ALTSHULER\netanelma	NULL
+תריץ את השליפה הבאה:
+SELECT name, state_desc
+FROM sys.databases
+WHERE name LIKE '%CRM%'
+ORDER BY name;
+
+
+אם היא לא מחזירה תוצאות, תריץ:
+SELECT name, state_desc
+FROM sys.databases
+ORDER BY name;
+
+
+זה יציג את בסיסי הנתונים שהמשתמש שלך יכול לראות בשרת.
+
+בנוסף, אם יש לך חלון ב־SSMS שבו השליפות המקוריות עובדות, תריץ באותו חלון:
+SELECT
+    @@SERVERNAME AS ServerName,
+    DB_NAME() AS DatabaseName;
