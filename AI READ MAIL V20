@@ -1,19 +1,43 @@
-תריץ את השליפה הבאה:
-SELECT name, state_desc
-FROM sys.databases
-WHERE name LIKE '%CRM%'
-ORDER BY name;
 
 
-אם היא לא מחזירה תוצאות, תריץ:
-SELECT name, state_desc
-FROM sys.databases
-ORDER BY name;
+name	state_desc
+ALTSHULERTEST_MSCRM	ONLINE
+Basic_MSCRM	ONLINE
+CRM_Backup	ONLINE
+CRM_TEMPLATE_CHANGES_BACKUP	ONLINE
+MSCRM_CONFIG	ONLINE
+MSCRM_CONFIG_fromProd	ONLINE
 
 
-זה יציג את בסיסי הנתונים שהמשתמש שלך יכול לראות בשרת.
+name	state_desc
+ALTBACKUP	ONLINE
+ALTSHULERTEST_MSCRM	ONLINE
+BACKUP_ETL_10072024	ONLINE
+Basic_MSCRM	ONLINE
+beneficiaries	ONLINE
+BrandMapping	ONLINE
+CRM_Backup	ONLINE
+CRM_TEMPLATE_CHANGES_BACKUP	ONLINE
+DBA	ONLINE
+DBA_TEST	ONLINE
+EXTERNAL_AUDIT	ONLINE
+GENERIX_LOAD_FILES	ONLINE
+GENERIX_LOGS	ONLINE
+GENERIX_STAGING	ONLINE
+master	ONLINE
+model	ONLINE
+MSCRM_CONFIG	ONLINE
+MSCRM_CONFIG_fromProd	ONLINE
+msdb	ONLINE
+Play_ground	ONLINE
+ReportServer	ONLINE
+ReportServerTempDB	ONLINE
+SpotlightPlaybackDatabase	ONLINE
+SpotlightStatisticsRepository	ONLINE
+Temp_DB	ONLINE
+tempdb	ONLINE
+tomer	ONLINE
 
-בנוסף, אם יש לך חלון ב־SSMS שבו השליפות המקוריות עובדות, תריץ באותו חלון:
-SELECT
-    @@SERVERNAME AS ServerName,
-    DB_NAME() AS DatabaseName;
+
+ServerName	DatabaseName
+QSQL	master
