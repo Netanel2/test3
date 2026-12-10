@@ -1,6 +1,6 @@
 2. הגדרות General
 שדה	ערך
-Name	03 - Commission Settings
+Name	04 - Fund Transfers Out
 TimeOut	1800
 ConnectionType	כמו ברכיב הקודם
 Connection	אותו חיבור SQL
@@ -49,10 +49,9 @@ VALUES
 ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
 
 SELECT
-    N'הגדרות מעמלות מצבירה ומהפקדה' AS ReportName,
-    [gen_agencontractid],
-    gen_agencontractidName,
-    gen_name,
+    N'העברות קופה החוצה' AS ReportName,
+    Gen_customercareId,
+    gen_customeraccountName,
     CreatedOn,
     CreatedByName,
 
@@ -83,8 +82,7 @@ SELECT
         ELSE '   '
     END AS ModifiedBy_comments
 
-FROM Filteredgen_settingofcommissionderivedfromaccumulat
-WITH (NOLOCK)
+FROM Gen_customercare WITH (NOLOCK)
 
 WHERE
 (
