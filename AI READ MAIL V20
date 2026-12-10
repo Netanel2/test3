@@ -16,3 +16,20 @@ Parameter Name
 
 Parameter Size
 -1
+
+
+שורה שנייה
+Variable Name
+User::DateTo
+
+Direction
+Input
+
+Data Type
+DBTIMESTAMP
+
+Parameter Name
+1
+
+Parameter Size
+-1
