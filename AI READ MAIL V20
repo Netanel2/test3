@@ -1,502 +1,981 @@
-USE [ALTSHULER_MSCRM];
-SET NOCOUNT ON;
+לפני הדבקת הקוד
+לחץ על Edit Script, לאחר מכן על References ← Add Reference וסמן את WindowsBase.
 
--- Edit dates here only (inclusive calendar days).
+בקוד תצטרך להחליף את YOUR_SQL_SERVER בשם שרת ה־SQL שלך. אם כבר קיים אצלך namespace בקוד של ה־Script Task, השאר את השם המקורי שלו במקום ST_CRM_Admin_Audit.
+
+
+איפה משנים את התאריכים?
+בתוך הקוד יש את שתי השורות המקוריות שלך:
 DECLARE @DateFrom date = '20260701';
 DECLARE @DateTo date = '20260930';
-IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo OR @DateTo = '99991231'
+
+3. הוספת Reference
+
+קליק ימני על References ← Add Reference ← Assemblies ← סמן WindowsBase ולחץ OK.
+
+
+
+
+
+using System;
+using System.Data.SqlClient;
+using System.IO;
+using System.IO.Packaging;
+using System.Xml;
+using System.Text;
+using System.Globalization;
+
+namespace CRM_Admin_Audit
+{
+    class Program
+    {
+        // ==========================================
+        // הגדרות חיבור לשרת
+        // ==========================================
+
+        private const string ConnectionString =
+            "Data Source=YOUR_SQL_SERVER;" +
+            "Initial Catalog=ALTSHULER_MSCRM;" +
+            "Integrated Security=True;";
+
+        private const string DateFrom = "20260701";
+        private const string DateTo = "20260930";
+
+        private const string ExcelNs =
+            "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+        private const string RelNs =
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        private static readonly string[] SheetNames =
+        {
+            "00. רשימת אדמינים",
+            "01. בקשות הלוואה",
+            "02. בקשת העברה",
+            "03. הגדרות עמלות צבירה והפקדה",
+            "04. העברות קופה החוצה",
+            "05. הצטרפויות ממוכנות",
+            "06. הצטרפויות פנסייה",
+            "07. חוזה סוכן",
+            "08. חישוב עמלות ידניות",
+            "09. חישוב עמלות סוכנים",
+            "10. מיני הצטרפויות ממוכנות",
+            "11. מפקחים לחוזה סוכן",
+            "12. משיכות פנסיה",
+            "13. משיכות",
+            "14. סוכניות",
+            "15. סוכנים",
+            "16. עדכון דמי ניהול לקוח",
+            "17. עדכון דמי ניהול קופות",
+            "18. עמלות מפקח סוכן"
+        };
+
+        // ==========================================
+        // MAIN
+        // ==========================================
+
+        static void Main(string[] args)
+        {
+            string tempPath = null;
+
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.Title = "CRM Admin Audit Export";
+
+            try
+            {
+                Console.WriteLine("Starting CRM Audit...");
+                Console.WriteLine("Date From: " + DateFrom);
+                Console.WriteLine("Date To: " + DateTo);
+                Console.WriteLine();
+
+                string desktopPath =
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.DesktopDirectory);
+
+                if (!Directory.Exists(desktopPath))
+                {
+                    throw new Exception(
+                        "Desktop directory was not found.");
+                }
+
+                string excelPath = Path.Combine(
+                    desktopPath,
+                    "CRM_Admin_Audit_" +
+                    DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") +
+                    ".xlsx");
+
+                tempPath = excelPath + "." +
+                    Guid.NewGuid().ToString("N") + ".tmp";
+
+                using (SqlConnection connection =
+                    new SqlConnection(ConnectionString))
+                {
+                    Console.WriteLine(
+                        "Connecting to SQL Server...");
+
+                    connection.Open();
+
+                    Console.WriteLine(
+                        "Connected successfully.");
+
+                    using (SqlCommand command =
+                        new SqlCommand(BuildSql(), connection))
+                    {
+                        command.CommandTimeout = 1800;
+
+                        Console.WriteLine(
+                            "Executing SQL queries...");
+
+                        using (SqlDataReader reader =
+                            command.ExecuteReader())
+                        {
+                            CreateExcel(tempPath, reader);
+                        }
+                    }
+                }
+
+                File.Move(tempPath, excelPath);
+                tempPath = null;
+
+                Console.ForegroundColor =
+                    ConsoleColor.Green;
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Excel created successfully!");
+
+                Console.ResetColor();
+
+                Console.WriteLine(
+                    "Total sheets: " + SheetNames.Length);
+
+                Console.WriteLine(
+                    "File location: " + excelPath);
+
+                Environment.ExitCode = 0;
+            }
+            catch (Exception ex)
+            {
+                if (tempPath != null)
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                Console.ForegroundColor =
+                    ConsoleColor.Red;
+
+                Console.WriteLine();
+                Console.WriteLine("ERROR:");
+                Console.WriteLine(ex.ToString());
+
+                Console.ResetColor();
+
+                Environment.ExitCode = 1;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+        }
+
+        // ==========================================
+        // SQL QUERIES
+        // ==========================================
+
+        private static string BuildSql()
+        {
+            StringBuilder sql = new StringBuilder();
+
+            sql.AppendLine(@"
+USE [ALTSHULER_MSCRM];
+
+SET NOCOUNT ON;
+
+DECLARE @DateFrom date = '" + DateFrom + @"';
+DECLARE @DateTo date = '" + DateTo + @"';
+
+IF @DateFrom IS NULL
+OR @DateTo IS NULL
+OR @DateFrom > @DateTo
+OR @DateTo = '99991231'
 BEGIN
     RAISERROR(N'Invalid date range', 16, 1);
     RETURN;
 END;
-DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
 
--- Load current direct System Administrator assignments on every execution.
-DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+DECLARE @DateToExclusive datetime =
+    DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE
+(
+    SystemUserId uniqueidentifier
+    NOT NULL PRIMARY KEY
+);
+
 INSERT INTO @Admins (SystemUserId)
+
 SELECT DISTINCT SU.SystemUserId
+
 FROM SystemUser AS SU WITH (NOLOCK)
-INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
-INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
+    ON SU.SystemUserId = SUR.SystemUserId
+
+INNER JOIN Role AS R WITH (NOLOCK)
+    ON SUR.RoleId = R.RoleId
+
 WHERE R.Name = N'System Administrator';
 
 IF NOT EXISTS (SELECT 1 FROM @Admins)
 BEGIN
-    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RAISERROR(
+        N'No administrators found. Audit stopped.',
+        16, 1
+    );
+
     RETURN;
 END;
 
 DECLARE @AdminCount INT;
-SELECT @AdminCount = COUNT(*) FROM @Admins;
-PRINT N'Total administrators in audit: ' + CONVERT(nvarchar(12), @AdminCount);
 
--- Interface accounts (separate classification).
-DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+SELECT @AdminCount = COUNT(*)
+FROM @Admins;
+
+PRINT N'Total administrators in audit: ' +
+CONVERT(nvarchar(12), @AdminCount);
+
+DECLARE @Interfaces TABLE
+(
+    SystemUserId uniqueidentifier
+    NOT NULL PRIMARY KEY
+);
+
 INSERT INTO @Interfaces (SystemUserId)
-VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
-       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
-DECLARE @AdditionalInterface uniqueidentifier = '545AF871-1400-EC11-8144-000C299666B1';
 
--- Current administrator roster (including disabled accounts with the role).
-SELECT A.SystemUserId, SU.FullName, SU.DomainName, SU.Title, SU.IsDisabled
+VALUES
+('258AA730-3380-E611-A91E-005056B0BB94'),
+('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
+
+DECLARE @AdditionalInterface uniqueidentifier =
+'545AF871-1400-EC11-8144-000C299666B1';
+
+SELECT
+    A.SystemUserId,
+    SU.FullName,
+    SU.DomainName,
+    SU.Title,
+    SU.IsDisabled
+
 FROM @Admins AS A
-INNER JOIN SystemUser AS SU WITH (NOLOCK) ON SU.SystemUserId = A.SystemUserId
+
+INNER JOIN SystemUser AS SU WITH (NOLOCK)
+    ON SU.SystemUserId = A.SystemUserId
+
 ORDER BY SU.FullName, A.SystemUserId;
+");
 
--- 01. בקשות הלוואה
-PRINT N'01. בקשות הלוואה';
-SELECT N'בקשות הלוואה' AS ReportName,
-    gen_loanrequestId ,gen_name,CreatedOn,
---CreatedBy,
-CreatedByName,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces UNION ALL SELECT @AdditionalInterface) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn, 
-ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces UNION ALL SELECT @AdditionalInterface) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
- from gen_loanrequest WITH (NOLOCK)
+            // 01. בקשות הלוואה
+
+            AddReport(
+                sql,
+                "בקשות הלוואה",
+                "gen_loanrequest",
+                "gen_loanrequestId, gen_name, " +
+                "CreatedOn, CreatedByName",
+                extraInterface: true);
+
+            // 02. בקשת העברה
+
+            AddReport(
+                sql,
+                "בקשת העברה",
+                "Gen_customercare",
+                "Gen_customercareId, " +
+                "gen_customeraccountName, " +
+                "CreatedOn, CreatedByName");
+
+            // 03. הגדרות עמלות
+
+            AddReport(
+                sql,
+                "הגדרות מעמלות מצבירה ומהפקדה",
+                "Filteredgen_settingofcommissionderivedfromaccumulat",
+                "[gen_agencontractid], " +
+                "gen_agencontractidName, gen_name, " +
+                "CreatedOn, CreatedByName");
+
+            // 04. העברות קופה החוצה
+
+            AddReport(
+                sql,
+                "העברות קופה החוצה",
+                "Gen_customercare",
+                "Gen_customercareId, " +
+                "gen_customeraccountName, " +
+                "CreatedOn, CreatedByName");
+
+            // 05. הצטרפויות ממוכנות
+
+            AddReport(
+                sql,
+                "הצטרפויות ממוכנות",
+                "gen_automatedjoining",
+                "gen_customeraccountid, " +
+                "gen_automatedincident, " +
+                "CreatedOn, CreatedByName");
+
+            // 06. הצטרפויות פנסייה
+
+            AddReport(
+                sql,
+                "הצטרפויות פנסייה",
+                "gen_pensionjoining",
+                "gen_fundnumber, " +
+                "gen_pensionjoiningId, gen_name, " +
+                "CreatedOn, CreatedByName",
+                modifiedColumns:
+                    "ModifiedOn, modifiedbyname",
+                extraInterface: true);
+
+            // 07. חוזה סוכן
+
+            AddReport(
+                sql,
+                "חוזה סוכן",
+                "FilteredGen_agentcontract",
+                "Gen_brokernumber, " +
+                "gen_agencynameName, " +
+                "gen_agentnameName, " +
+                "CreatedOn, CreatedByName");
+
+            // 08. חישוב עמלות ידניות
+
+            AddReport(
+                sql,
+                "חישוב עמלות ידניות",
+                "Gen_manualagentmanagementfeetotal",
+                "Gen_agentnameName, " +
+                "Gen_agencynameName, " +
+                "CreatedOn, CreatedByName");
+
+            // 09. חישוב עמלות סוכנים
+
+            AddReport(
+                sql,
+                "חישוב עמלות סוכנים",
+                "FilteredGen_commissioncalculationlog " +
+                "AS commissioncalculationlog",
+                "gen_commissioncalculationlogid, " +
+                "gen_executionmonth, " +
+                "CreatedOn, CreatedByName");
+
+            // 10. מיני הצטרפויות ממוכנות
+
+            AddReport(
+                sql,
+                "מיני הצטרפויות ממוכנות",
+                "gen_miniautomatedjoining",
+                "gen_miniautomatedjoiningId, " +
+                "gen_name, CreatedOn, CreatedByName");
+
+            // 11. מפקחים לחוזה סוכן
+
+            AddReport(
+                sql,
+                "מפקחים לחוזה סוכן",
+                "FilteredGen_supervisoragentscontract",
+                "Gen_supervisoragentscontractId, " +
+                "Gen_agentcontractnameName, " +
+                "Gen_name, CreatedOn, CreatedByName");
+
+            // 12. משיכות פנסיה
+
+            AddReport(
+                sql,
+                "משיכות פנסיה",
+                "Filteredgen_withdrawalpension " +
+                "AS gen_withdrawalpension",
+                "gen_name, gen_withdrawalpensionid, " +
+                "CreatedOn, CreatedByName");
+
+            // 13. משיכות
+
+            AddReport(
+                sql,
+                "משיכות",
+                "Gen_withdrawal",
+                "Gen_withdrawalId AS [gen_withdrawalid], " +
+                "Gen_fundwithdrawalid, CreatedOn, " +
+                "CreatedByName AS [createdbyname]");
+
+            // 14. סוכניות
+
+            AddReport(
+                sql,
+                "סוכניות",
+                "FilteredGen_agencie AS gen_agencie",
+                "gen_agencieid, Gen_name, " +
+                "CreatedOn, CreatedByName");
+
+            // 15. סוכנים
+
+            AddReport(
+                sql,
+                "סוכנים",
+                "FilteredGen_agents AS gen_agents",
+                "Gen_agentsId, Gen_name, " +
+                "CreatedOn, CreatedByName");
+
+            // 16. עדכון דמי ניהול לקוח
+
+            AddReport(
+                sql,
+                "עדכון דמי ניהול לקוח",
+                "Gen_mfrequestsmain",
+                "Gen_mfrequestsmainId, " +
+                "Gen_CustomerIdNumber, " +
+                "CreatedOn, CreatedByName");
+
+            // 17. עדכון דמי ניהול קופות
+
+            AddReport(
+                sql,
+                "עדכון דמי ניהול קופות",
+                "Gen_mfrequests",
+                "Gen_mfrequestsId, " +
+                "Gen_CustomerIDNumber, " +
+                "CreatedOn, CreatedByName, CreatedBy");
+
+            // 18. עמלות מפקח סוכן
+
+            AddReport(
+                sql,
+                "עמלות מפקח סוכן",
+                "gen_supervisorcommissionagents " +
+                "AS gen_supervisorcommissionagents",
+                "gen_name, CreatedOn, CreatedByName, " +
+                "gen_supervisorcommissionagentsid");
+
+            return sql.ToString();
+        }
+
+        // ==========================================
+        // COMMON SQL LOGIC
+        // ==========================================
+
+        private static void AddReport(
+            StringBuilder sql,
+            string reportName,
+            string tableName,
+            string createdColumns,
+            string modifiedColumns =
+                "ModifiedOn, ModifiedByName",
+            bool extraInterface = false)
+        {
+            string interfaces =
+                "SELECT SystemUserId FROM @Interfaces";
+
+            if (extraInterface)
+            {
+                interfaces +=
+                    " UNION ALL SELECT @AdditionalInterface";
+            }
+
+            sql.AppendLine(
+                "SELECT N'" +
+                reportName.Replace("'", "''") +
+                "' AS ReportName,");
+
+            sql.AppendLine(createdColumns + ",");
+
+            sql.AppendLine(
+                "CASE WHEN CreatedBy IN (" +
+                interfaces + ")");
+
+            sql.AppendLine(
+                "THEN N'נוצר ע\"י ממשק'");
+
+            sql.AppendLine(
+                "WHEN CreatedBy NOT IN " +
+                "(SELECT SystemUserId FROM @Admins)");
+
+            sql.AppendLine(
+                "THEN N'לא נוצר ע\"י אדמין'");
+
+            sql.AppendLine(
+                "ELSE '   ' END AS CreatedBy_comments,");
+
+            sql.AppendLine(modifiedColumns + ",");
+
+            sql.AppendLine(
+                "CASE WHEN ModifiedBy IN (" +
+                interfaces + ")");
+
+            sql.AppendLine(
+                "THEN N'השתנה ע\"י ממשק'");
+
+            sql.AppendLine(
+                "WHEN ModifiedBy NOT IN " +
+                "(SELECT SystemUserId FROM @Admins)");
+
+            sql.AppendLine(
+                "THEN N'לא השתנה ע\"י אדמין'");
+
+            sql.AppendLine(
+                "ELSE '   ' END AS ModifiedBy_comments");
+
+            sql.AppendLine(
+                "FROM " + tableName + " WITH (NOLOCK)");
+
+            sql.AppendLine(@"
 WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+(
+    CreatedOn >= @DateFrom
+    AND CreatedOn < @DateToExclusive
+    AND CreatedBy IN
+        (SELECT SystemUserId FROM @Admins)
+)
+OR
+(
+    ModifiedOn >= @DateFrom
+    AND ModifiedOn < @DateToExclusive
+    AND ModifiedBy IN
+        (SELECT SystemUserId FROM @Admins)
+);
+");
+        }
 
+        // ==========================================
+        // CREATE EXCEL FILE
+        // ==========================================
 
--- 02. בקשת העברה
-PRINT N'02. בקשת העברה';
-SELECT N'בקשת העברה' AS ReportName,
-    Gen_customercareId , gen_customeraccountName ,
-CreatedOn ,
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Gen_customercare WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+        private static void CreateExcel(
+            string filePath,
+            SqlDataReader reader)
+        {
+            using (Package package = Package.Open(
+                filePath,
+                FileMode.CreateNew,
+                FileAccess.ReadWrite))
+            {
+                Uri workbookUri = new Uri(
+                    "/xl/workbook.xml",
+                    UriKind.Relative);
 
+                PackagePart workbook =
+                    package.CreatePart(
+                        workbookUri,
+                        "application/vnd.openxmlformats-" +
+                        "officedocument.spreadsheetml." +
+                        "sheet.main+xml",
+                        CompressionOption.Normal);
 
--- 03. הגדרות מעמלות מצבירה ומהפקדה
-PRINT N'03. הגדרות מעמלות מצבירה ומהפקדה';
-SELECT N'הגדרות מעמלות מצבירה ומהפקדה' AS ReportName,
-    "gen_agencontractid",gen_agencontractidName ,gen_name ,CreatedOn , 
---CreatedBy,
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                package.CreateRelationship(
+                    workbookUri,
+                    TargetMode.Internal,
+                    RelNs + "/officeDocument");
 
+                int sheetIndex = 0;
 
--- 04. העברות קופה החוצה
-PRINT N'04. העברות קופה החוצה';
-SELECT N'העברות קופה החוצה' AS ReportName,
-    Gen_customercareId , gen_customeraccountName ,
-CreatedOn ,
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Gen_customercare WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                do
+                {
+                    if (reader.FieldCount == 0)
+                        continue;
 
+                    if (sheetIndex >= SheetNames.Length)
+                    {
+                        throw new Exception(
+                            "Unexpected SQL result set.");
+                    }
 
--- 05. הצטרפויות ממוכנות
-PRINT N'05. הצטרפויות ממוכנות';
-SELECT N'הצטרפויות ממוכנות' AS ReportName,
-    gen_customeraccountid , gen_automatedincident ,
- CreatedOn,
- --CreatedBy,
- CreatedByName   ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  gen_automatedjoining WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    int sheetNumber = sheetIndex + 1;
 
+                    Console.WriteLine(
+                        "[" + sheetNumber + "/" +
+                        SheetNames.Length + "] " +
+                        SheetNames[sheetIndex]);
 
--- 06. הצטרפויות פנסייה
-PRINT N'06. הצטרפויות פנסייה';
-SELECT N'הצטרפויות פנסייה' AS ReportName,
-    gen_fundnumber  ,gen_pensionjoiningId , gen_name ,
----CreatedBy,
- CreatedOn  ,	
- CreatedByName  ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces UNION ALL SELECT @AdditionalInterface) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
- ModifiedOn,
- modifiedbyname ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces UNION ALL SELECT @AdditionalInterface) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins)
-then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  gen_pensionjoining WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    Uri sheetUri = new Uri(
+                        "/xl/worksheets/sheet" +
+                        sheetNumber + ".xml",
+                        UriKind.Relative);
 
+                    PackagePart worksheet =
+                        package.CreatePart(
+                            sheetUri,
+                            "application/vnd.openxmlformats-" +
+                            "officedocument.spreadsheetml." +
+                            "worksheet+xml",
+                            CompressionOption.Normal);
 
--- 07. חוזה סוכן
-PRINT N'07. חוזה סוכן';
-SELECT N'חוזה סוכן' AS ReportName,
-    Gen_brokernumber ,gen_agencynameName  ,gen_agentnameName ,
-CreatedOn  ,
---CreatedBy,
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName  ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  FilteredGen_agentcontract WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    workbook.CreateRelationship(
+                        new Uri(
+                            "worksheets/sheet" +
+                            sheetNumber + ".xml",
+                            UriKind.Relative),
+                        TargetMode.Internal,
+                        RelNs + "/worksheet",
+                        "rId" + sheetNumber);
 
+                    int rows = WriteWorksheet(
+                        worksheet, reader);
 
--- 08. חישוב עמלות ידניות
-PRINT N'08. חישוב עמלות ידניות';
-SELECT N'חישוב עמלות ידניות' AS ReportName,
-    Gen_agentnameName ,Gen_agencynameName ,
-CreatedOn ,	   
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Gen_manualagentmanagementfeetotal WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    Console.WriteLine(
+                        "    Exported rows: " + rows);
 
+                    sheetIndex++;
 
--- 09. חישוב עמלות סוכנים
-PRINT N'09. חישוב עמלות סוכנים';
-SELECT N'חישוב עמלות סוכנים' AS ReportName,
-    gen_commissioncalculationlogid, gen_executionmonth,
-CreatedOn ,CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+                } while (reader.NextResult());
 
-from  FilteredGen_commissioncalculationlog as commissioncalculationlog WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                if (sheetIndex != SheetNames.Length)
+                {
+                    throw new Exception(
+                        "Expected " + SheetNames.Length +
+                        " result sets, received " +
+                        sheetIndex);
+                }
 
+                using (XmlWriter writer =
+                    CreateXmlWriter(workbook))
+                {
+                    writer.WriteStartDocument();
 
--- 10. מיני הצטרפויות ממוכנות
-PRINT N'10. מיני הצטרפויות ממוכנות';
-SELECT N'מיני הצטרפויות ממוכנות' AS ReportName,
-    gen_miniautomatedjoiningId ,gen_name  ,
- CreatedOn , 
----CreatedBy,
- CreatedByName,
- case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
- ModifiedOn ,
- ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from gen_miniautomatedjoining WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    writer.WriteStartElement(
+                        "workbook", ExcelNs);
 
+                    writer.WriteAttributeString(
+                        "xmlns", "r", null, RelNs);
 
--- 11. מפקחים לחוזה סוכן
-PRINT N'11. מפקחים לחוזה סוכן';
-SELECT N'מפקחים לחוזה סוכן' AS ReportName,
-    Gen_supervisoragentscontractId  ,Gen_agentcontractnameName ,
- Gen_name  , 
- CreatedOn  ,
- --CreatedBy,
- CreatedByName ,
- case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn  ,
-ModifiedByName  ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  FilteredGen_supervisoragentscontract WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    writer.WriteStartElement(
+                        "bookViews", ExcelNs);
 
+                    writer.WriteStartElement(
+                        "workbookView", ExcelNs);
 
--- 12. משיכות פנסיה
-PRINT N'12. משיכות פנסיה';
-SELECT N'משיכות פנסיה' AS ReportName,
-    gen_name, gen_withdrawalpensionid, CreatedOn, CreatedByName, 
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+                    writer.WriteEndElement();
+                    writer.WriteEndElement();
 
-from  Filteredgen_withdrawalpension as gen_withdrawalpension WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                    writer.WriteStartElement(
+                        "sheets", ExcelNs);
 
+                    for (int i = 0; i < sheetIndex; i++)
+                    {
+                        writer.WriteStartElement(
+                            "sheet", ExcelNs);
 
--- 13. משיכות
-PRINT N'13. משיכות';
-SELECT N'משיכות' AS ReportName,
-    Gen_withdrawalId as "gen_withdrawalid" , Gen_fundwithdrawalid  , 
-CreatedOn  , CreatedByName as "createdbyname" ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn  , ModifiedByName  ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Gen_withdrawal WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                        writer.WriteAttributeString(
+                            "name", SheetNames[i]);
 
+                        writer.WriteAttributeString(
+                            "sheetId",
+                            (i + 1).ToString());
 
--- 14. סוכניות
-PRINT N'14. סוכניות';
-SELECT N'סוכניות' AS ReportName,
-    gen_agencieid , Gen_name,CreatedOn ,CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+                        writer.WriteAttributeString(
+                            "r", "id", RelNs,
+                            "rId" + (i + 1));
 
-from  FilteredGen_agencie as gen_agencie WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                        writer.WriteEndElement();
+                    }
 
+                    writer.WriteEndElement();
+                    writer.WriteEndElement();
+                    writer.WriteEndDocument();
+                }
+            }
+        }
 
--- 15. סוכנים
-PRINT N'15. סוכנים';
-SELECT N'סוכנים' AS ReportName,
-    Gen_agentsId , Gen_name, 
-CreatedOn ,
-CreatedByName ,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+        // ==========================================
+        // WRITE EXCEL SHEET
+        // ==========================================
 
-from  FilteredGen_agents as gen_agents WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+        private static int WriteWorksheet(
+            PackagePart worksheet,
+            SqlDataReader reader)
+        {
+            int rowNumber = 1;
 
+            using (XmlWriter writer =
+                CreateXmlWriter(worksheet))
+            {
+                writer.WriteStartDocument();
 
--- 16. עדכון דמי ניהול לקוח
-PRINT N'16. עדכון דמי ניהול לקוח';
-SELECT N'עדכון דמי ניהול לקוח' AS ReportName,
-    Gen_mfrequestsmainId , Gen_CustomerIdNumber , 
-CreatedOn  ,
- CreatedByName ,  
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn   ,
-ModifiedByName ,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
-from  Gen_mfrequestsmain WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                writer.WriteStartElement(
+                    "worksheet", ExcelNs);
 
+                // Right to left
 
--- 17. עדכון דמי ניהול קופות
-PRINT N'17. עדכון דמי ניהול קופות';
-SELECT N'עדכון דמי ניהול קופות' AS ReportName,
-    Gen_mfrequestsId  ,Gen_CustomerIDNumber,
-CreatedOn ,
-CreatedByName,CreatedBy,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments', 
-ModifiedOn  ,
-ModifiedByName , 
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
- from Gen_mfrequests WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                writer.WriteStartElement(
+                    "sheetViews", ExcelNs);
 
+                writer.WriteStartElement(
+                    "sheetView", ExcelNs);
 
--- 18. עמלות מפקח סוכן
-PRINT N'18. עמלות מפקח סוכן';
-SELECT N'עמלות מפקח סוכן' AS ReportName,
-    gen_name, CreatedOn, CreatedByName,gen_supervisorcommissionagentsid,
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+                writer.WriteAttributeString(
+                    "workbookViewId", "0");
 
-from  gen_supervisorcommissionagents as gen_supervisorcommissionagents WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                writer.WriteAttributeString(
+                    "rightToLeft", "1");
 
+                // Freeze header
 
--- 19. עמלת מפקח לקופות
-PRINT N'19. עמלת מפקח לקופות';
-SELECT N'עמלת מפקח לקופות' AS ReportName,
-    gen_supervisorcommissionfundsid, gen_name, CreatedOn, CreatedByName, 
-case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
-when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
-else '   ' end as  'CreatedBy_comments',
-ModifiedOn ,
-ModifiedByName,
-case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
-when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
-else '   ' end as  'ModifiedBy_comments'
+                writer.WriteStartElement(
+                    "pane", ExcelNs);
 
-from  Filteredgen_supervisorcommissionfunds as gen_supervisorcommissionfunds WITH (NOLOCK)
-WHERE
-    (CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+                writer.WriteAttributeString(
+                    "ySplit", "1");
 
+                writer.WriteAttributeString(
+                    "topLeftCell", "A2");
+
+                writer.WriteAttributeString(
+                    "activePane", "bottomLeft");
+
+                writer.WriteAttributeString(
+                    "state", "frozen");
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+
+                // Column width
+
+                writer.WriteStartElement(
+                    "cols", ExcelNs);
+
+                writer.WriteStartElement(
+                    "col", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "min", "1");
+
+                writer.WriteAttributeString(
+                    "max", reader.FieldCount.ToString());
+
+                writer.WriteAttributeString(
+                    "width", "35");
+
+                writer.WriteAttributeString(
+                    "customWidth", "1");
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+
+                writer.WriteStartElement(
+                    "sheetData", ExcelNs);
+
+                // Column headers
+
+                writer.WriteStartElement(
+                    "row", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "r", "1");
+
+                for (int col = 0;
+                    col < reader.FieldCount;
+                    col++)
+                {
+                    WriteCell(
+                        writer,
+                        ColumnName(col + 1) + rowNumber,
+                        reader.GetName(col));
+                }
+
+                writer.WriteEndElement();
+
+                // Data rows
+
+                while (reader.Read())
+                {
+                    rowNumber++;
+
+                    if (rowNumber > 1048576)
+                    {
+                        throw new Exception(
+                            "Excel row limit exceeded.");
+                    }
+
+                    writer.WriteStartElement(
+                        "row", ExcelNs);
+
+                    writer.WriteAttributeString(
+                        "r", rowNumber.ToString());
+
+                    for (int col = 0;
+                        col < reader.FieldCount;
+                        col++)
+                    {
+                        if (reader.IsDBNull(col))
+                            continue;
+
+                        WriteCell(
+                            writer,
+                            ColumnName(col + 1) +
+                            rowNumber,
+                            reader.GetValue(col));
+                    }
+
+                    writer.WriteEndElement();
+                }
+
+                writer.WriteEndElement();
+
+                // Auto filter
+
+                writer.WriteStartElement(
+                    "autoFilter", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "ref",
+                    "A1:" +
+                    ColumnName(reader.FieldCount) +
+                    rowNumber);
+
+                writer.WriteEndElement();
+
+                writer.WriteEndElement();
+                writer.WriteEndDocument();
+            }
+
+            return rowNumber - 1;
+        }
+
+        // ==========================================
+        // WRITE CELL
+        // ==========================================
+
+        private static void WriteCell(
+            XmlWriter writer,
+            string cellReference,
+            object value)
+        {
+            writer.WriteStartElement("c", ExcelNs);
+
+            writer.WriteAttributeString(
+                "r", cellReference);
+
+            if (value is bool)
+            {
+                writer.WriteAttributeString("t", "b");
+
+                writer.WriteElementString(
+                    "v", ExcelNs,
+                    (bool)value ? "1" : "0");
+            }
+            else if (
+                value is int ||
+                value is short ||
+                value is byte ||
+                value is double ||
+                value is float)
+            {
+                writer.WriteElementString(
+                    "v",
+                    ExcelNs,
+                    Convert.ToString(
+                        value,
+                        CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                string text;
+
+                if (value is DateTime)
+                {
+                    text = ((DateTime)value).ToString(
+                        "yyyy-MM-dd HH:mm:ss",
+                        CultureInfo.InvariantCulture);
+                }
+                else if (value is byte[])
+                {
+                    text = Convert.ToBase64String(
+                        (byte[])value);
+                }
+                else
+                {
+                    text = Convert.ToString(
+                        value,
+                        CultureInfo.InvariantCulture);
+                }
+
+                if (text.Length > 32767)
+                {
+                    throw new Exception(
+                        "Excel cell text limit exceeded.");
+                }
+
+                writer.WriteAttributeString(
+                    "t", "inlineStr");
+
+                writer.WriteStartElement(
+                    "is", ExcelNs);
+
+                writer.WriteStartElement(
+                    "t", ExcelNs);
+
+                writer.WriteAttributeString(
+                    "xml",
+                    "space",
+                    "http://www.w3.org/XML/1998/namespace",
+                    "preserve");
+
+                writer.WriteString(text);
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+            }
+
+            writer.WriteEndElement();
+        }
+
+        // ==========================================
+        // XML WRITER
+        // ==========================================
+
+        private static XmlWriter CreateXmlWriter(
+            PackagePart part)
+        {
+            XmlWriterSettings settings =
+                new XmlWriterSettings();
+
+            settings.Encoding =
+                new UTF8Encoding(false);
+
+            settings.CloseOutput = true;
+
+            return XmlWriter.Create(
+                part.GetStream(
+                    FileMode.Create,
+                    FileAccess.Write),
+                settings);
+        }
+
+        // ==========================================
+        // EXCEL COLUMN NAME
+        // ==========================================
+
+        private static string ColumnName(int column)
+        {
+            string name = "";
+
+            while (column > 0)
+            {
+                column--;
+
+                name =
+                    (char)('A' + column % 26) +
+                    name;
+
+                column /= 26;
+            }
+
+            return name;
+        }
+    }
+}
