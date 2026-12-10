@@ -1,3 +1,26 @@
-Severity	Code	Description	Project	File	Line	Suppression State
-Error	CS0104	'Package' is an ambiguous reference between 'System.IO.Packaging.Package' and 'Microsoft.SqlServer.Dts.Runtime.Package'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaviNiiEzvqUiec8p__XfG3_Q\VstaZyItFwbRgkG_8rAyjZovMA\ScriptMain.cs	54	Active
-Error	CS0104	'Package' is an ambiguous reference between 'System.IO.Packaging.Package' and 'Microsoft.SqlServer.Dts.Runtime.Package'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaviNiiEzvqUiec8p__XfG3_Q\VstaZyItFwbRgkG_8rAyjZovMA\ScriptMain.cs	54	Active
+התיקון
+לך לשורה 54 בקוד וחפש:
+using (Package package = Package.Open(
+    tempPath,
+    FileMode.CreateNew,
+    FileAccess.ReadWrite))
+
+
+תחליף אותה בקוד הבא:
+using (System.IO.Packaging.Package package =
+    System.IO.Packaging.Package.Open(
+        tempPath,
+        FileMode.CreateNew,
+        FileAccess.ReadWrite))
+
+
+זה יפתור את שתי שגיאות ה־CS0104 שקיבלת.
+
+לאחר מכן:
+1. לחץ Ctrl+S.
+2. לחץ Ctrl+Shift+B.
+3. תוודא שמופיע 0 Errors.
+4. סגור את חלון עריכת הסקריפט.
+5. לחץ OK.
+6. לחץ F5 להרצת התהליך.
+אין צורך לשנות שום דבר נוסף בקוד בשלב הזה.
