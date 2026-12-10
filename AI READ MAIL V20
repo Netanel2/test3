@@ -1,15 +1,42 @@
-2. שינוי שם בסיס הנתונים בתוך קוד ה־SQL
-חפש באמצעות Ctrl+F את השורה:
-USE [ALTSHULER_MSCRM];
+שלב 1 – פתיחת SSIS
+פתח את Visual Studio 2019 ואת פרויקט ה־Integration Services שלך.
+
+הוסף Package חדש בשם:
+CRM_Admin_Audit.dtsx
 
 
-והחלף אותה ב:
-USE [ALTSHULERTEST_MSCRM];
+בתחתית המסך, תחת Connection Managers, בחר את החיבור הקיים שבאמצעותו אתה מצליח להריץ שאילתות CRM ב־SSIS.
 
+לא נגדיר שוב ConnectionString ב־C#. כל השליפות ישתמשו בחיבור של SSIS.
+שלב 2 – יצירת משתנים לשמירת התוצאות
+לחץ קליק ימני בשטח הריק של ה־Control Flow ובחר Variables.
 
-3. לפני ההרצה, תוודא שיש לך הרשאות
-תריץ ב־SSMS:
-USE [ALTSHULERTEST_MSCRM];
+צור 19 משתנים ברמת ה־Package:
+Name	Data Type
+R00	Object
+R01	Object
+R02	Object
+R03	Object
+R04	Object
+R05	Object
+R06	Object
+R07	Object
+R08	Object
+R09	Object
+R10	Object
+R11	Object
+R12	Object
+R13	Object
+R14	Object
+R15	Object
+R16	Object
+R17	Object
+R18	Object
 
-SELECT TOP 10 *
-FROM SystemUser;
+כל משתנה ישמור את תוצאות השליפה המתאימה.
+שלב 3 – יצירת השליפה הראשונה
+גרור Execute SQL Task מתוך ה־SSIS Toolbox אל ה־Control Flow.
+
+שנה את שם הרכיב ל־00 - Admins.
+
+לחץ עליו פעמיים והגדר:
