@@ -1,62 +1,107 @@
-using System;
-using System.Data;
-using System.Data.OleDb;
-using System.IO;
-using System.IO.Packaging;
-using System.Xml;
-using System.Text;
-using System.Globalization;
-using Microsoft.SqlServer.Dts.Runtime;
-using ExcelPackage = System.IO.Packaging.Package;
-
-// Keep the exact namespace from your existing SSIS ScriptMain.cs.
-namespace ST_REPLACE_WITH_ORIGINAL
-{
-    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
-    public partial class ScriptMain :
-        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
-    {
-        const string X = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        const string R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-        const string CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
-        static readonly string[] Names =
         {
-            "00. \u05E8\u05E9\u05D9\u05DE\u05EA \u05D0\u05D3" +
-            "\u05DE\u05D9\u05E0\u05D9\u05DD",
-            "01. \u05D1\u05E7\u05E9\u05D5\u05EA \u05D4\u05DC" +
-            "\u05D5\u05D5\u05D0\u05D4",
-            "02. \u05D1\u05E7\u05E9\u05EA \u05D4\u05E2\u05D1" +
-            "\u05E8\u05D4",
-            "03. \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05E2" +
-            "\u05DE\u05DC\u05D5\u05EA \u05E6\u05D1\u05D9\u05E8\u05D4 \u05D5" +
-            "\u05D4\u05E4\u05E7\u05D3\u05D4",
-            "04. \u05D4\u05E2\u05D1\u05E8\u05D5\u05EA \u05E7" +
-            "\u05D5\u05E4\u05D4 \u05D4\u05D7\u05D5\u05E6\u05D4",
-            "05. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
-            "\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0\u05D5\u05EA",
-            "06. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
-            "\u05EA \u05E4\u05E0\u05E1\u05D9\u05D9\u05D4",
-            "07. \u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB" +
-            "\u05DF",
-            "08. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
-            "\u05DC\u05D5\u05EA \u05D9\u05D3\u05E0\u05D9\u05D5\u05EA",
-            "09. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
-            "\u05DC\u05D5\u05EA \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
-            "10. \u05DE\u05D9\u05E0\u05D9 \u05D4\u05E6\u05D8" +
-            "\u05E8\u05E4\u05D5\u05D9\u05D5\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0" +
-            "\u05D5\u05EA",
-            "11. \u05DE\u05E4\u05E7\u05D7\u05D9\u05DD \u05DC" +
-            "\u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB\u05DF",
-            "12. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05E4" +
-            "\u05E0\u05E1\u05D9\u05D4",
-            "13. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA",
-            "14. \u05E1\u05D5\u05DB\u05E0\u05D9\u05D5\u05EA",
-            "15. \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
-            "16. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
-            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05DC\u05E7\u05D5\u05D7",
-            "17. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
-            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05E7\u05D5\u05E4\u05D5" +
-            "\u05EA",
-            "18. \u05E2\u05DE\u05DC\u05D5\u05EA \u05DE\u05E4" +
-            "\u05E7\u05D7 \u05E1\u05D5\u05DB\u05DF"
-        };
+            string temp = null;
+            try
+            {
+                string desktop = @"\\server\Users\מערכות מידע\QA אפליקציות\Support\Admin_report";
+                if (!Directory.Exists(desktop))
+                    throw new Exception("Output folder not found or inaccessible: " + desktop);
+
+                string dateFrom = Convert.ToString(Dts.Variables["User::DateFrom"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                string dateTo = Convert.ToString(Dts.Variables["User::DateTo"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                string time = DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
+                string path = Path.Combine(desktop, "CRM_Admin_Audit_" +
+                    dateFrom + "_" + dateTo + "_" + time + ".xlsx");
+                temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                using (ExcelPackage p = ExcelPackage.Open(temp,
+                    FileMode.CreateNew, FileAccess.ReadWrite))
+                {
+                    Uri uri = new Uri("/xl/workbook.xml", UriKind.Relative);
+                    PackagePart book = p.CreatePart(uri, CT + "sheet.main+xml",
+                        CompressionOption.Normal);
+                    p.CreateRelationship(uri, TargetMode.Internal, R + "/officeDocument");
+                    PackagePart styles = p.CreatePart(new Uri("/xl/styles.xml", UriKind.Relative),
+                        CT + "styles+xml", CompressionOption.Normal);
+                    book.CreateRelationship(new Uri("styles.xml", UriKind.Relative),
+                        TargetMode.Internal, R + "/styles", "rIdStyles");
+                    WriteStyles(styles);
+                    for (int i = 0; i < Names.Length; i++)
+                    {
+                        string key = "User::R" + i.ToString("00");
+                        DataTable t;
+                        try { t = ToTable(Dts.Variables[key].Value); }
+                        catch (Exception e) { throw new Exception(key + ": " + e.Message, e); }
+                        string rel = "worksheets/sheet" + (i + 1) + ".xml";
+                        PackagePart sheet = p.CreatePart(new Uri("/xl/" + rel, UriKind.Relative),
+                            CT + "worksheet+xml", CompressionOption.Normal);
+                        book.CreateRelationship(new Uri(rel, UriKind.Relative),
+                            TargetMode.Internal, R + "/worksheet", "rId" + (i + 1));
+                        WriteSheet(sheet, t);
+                        bool more = true;
+                        Dts.Events.FireInformation(0, "Excel Export",
+                            key + ": " + t.Rows.Count + " rows", "", 0, ref more);
+                    }
+                    WriteBook(book);
+                }
+                File.Move(temp, path);
+                temp = null;
+                bool again = true;
+                Dts.Events.FireInformation(0, "Excel Export", "Created: " + path,
+                    "", 0, ref again);
+                Dts.TaskResult = (int)DTSExecResult.Success;
+            }
+            catch (Exception ex)
+            {
+                if (temp != null) { try { File.Delete(temp); } catch { } }
+                Dts.Events.FireError(0, "Excel Export", ex.ToString(), "", 0);
+                Dts.TaskResult = (int)DTSExecResult.Failure;
+            }
+        }
+
+        static DataTable ToTable(object result)
+        {
+            if (result == null || result == DBNull.Value)
+                throw new Exception("SQL result is missing.");
+            DataSet ds = result as DataSet;
+            if (ds != null)
+            {
+                if (ds.Tables.Count != 1) throw new Exception("Expected one result table.");
+                return ds.Tables[0];
+            }
+            DataTable dt = result as DataTable;
+            if (dt != null) return dt;
+            DataTable table = new DataTable();
+            using (OleDbDataAdapter a = new OleDbDataAdapter())
+                a.Fill(table, result);
+            return table;
+        }
+
+        static XmlWriter Writer(PackagePart part)
+        {
+            return XmlWriter.Create(part.GetStream(FileMode.Create, FileAccess.Write),
+                new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = true });
+        }
+
+        static void WriteBook(PackagePart part)
+        {
+            using (XmlWriter w = Writer(part))
+            {
+                w.WriteStartDocument();
+                w.WriteStartElement("workbook", X);
+                w.WriteAttributeString("xmlns", "r", null, R);
+                w.WriteStartElement("bookViews", X);
+                w.WriteStartElement("workbookView", X);
+                w.WriteEndElement(); w.WriteEndElement();
+                w.WriteStartElement("sheets", X);
+                for (int i = 0; i < Names.Length; i++)
+                {
+                    w.WriteStartElement("sheet", X);
+                    w.WriteAttributeString("name", Names[i]);
+                    w.WriteAttributeString("sheetId", (i + 1).ToString());
+                    w.WriteAttributeString("r", "id", R, "rId" + (i + 1));
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); w.WriteEndElement(); w.WriteEndDocument();
+            }
+        }
