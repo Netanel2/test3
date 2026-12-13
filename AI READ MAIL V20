@@ -1,104 +1,264 @@
-
-USE ALTSHULER_MSCRM;
+-- CRM Audit - count verification only. Run in SSMS connected to PSQL.
+USE [ALTSHULER_MSCRM];
 SET NOCOUNT ON;
-
 DECLARE @DateFrom date = '20260701';
 DECLARE @DateTo date = '20260930';
-DECLARE @DateToExclusive datetime =
-    DATEADD(DAY, 1, @DateTo);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
 
-DECLARE @Admins TABLE
-(
-    SystemUserId uniqueidentifier PRIMARY KEY
-);
-
-INSERT INTO @Admins
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
 SELECT DISTINCT SU.SystemUserId
 FROM SystemUser AS SU WITH (NOLOCK)
-INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
-    ON SU.SystemUserId = SUR.SystemUserId
-INNER JOIN Role AS R WITH (NOLOCK)
-    ON SUR.RoleId = R.RoleId
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
 WHERE R.Name = N'System Administrator';
 
-DECLARE @Interfaces TABLE
-(
-    SystemUserId uniqueidentifier PRIMARY KEY
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Summary TABLE (
+    TabNo int NOT NULL PRIMARY KEY,
+    TabName nvarchar(100) NOT NULL,
+    RecordCount bigint NOT NULL
 );
 
-INSERT INTO @Interfaces
-VALUES
-('258AA730-3380-E611-A91E-005056B0BB94'),
-('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
-('545AF871-1400-EC11-8144-000C299666B1');
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 0, N'00. רשימת אדמינים', COUNT_BIG(*)
+FROM @Admins AS A
+INNER JOIN SystemUser AS SU WITH (NOLOCK) ON SU.SystemUserId = A.SystemUserId;
 
-DECLARE @ReportName nvarchar(100) =
-    NCHAR(1489)+NCHAR(1511)+NCHAR(1513)+NCHAR(1493)
-    +NCHAR(1514)+NCHAR(32)+NCHAR(1492)+NCHAR(1500)
-    +NCHAR(1493)+NCHAR(1493)+NCHAR(1488)+NCHAR(1492);
-
-DECLARE @Created nvarchar(100) =
-    NCHAR(1504)+NCHAR(1493)+NCHAR(1510)+NCHAR(1512);
-
-DECLARE @Modified nvarchar(100) =
-    NCHAR(1492)+NCHAR(1513)+NCHAR(1514)
-    +NCHAR(1504)+NCHAR(1492);
-
-DECLARE @Not nvarchar(10) =
-    NCHAR(1500)+NCHAR(1488)+NCHAR(32);
-
-DECLARE @By nvarchar(10) =
-    NCHAR(32)+NCHAR(1506)+NCHAR(34)+NCHAR(1497)+NCHAR(32);
-
-DECLARE @Interface nvarchar(20) =
-    NCHAR(1502)+NCHAR(1502)+NCHAR(1513)+NCHAR(1511);
-
-DECLARE @Admin nvarchar(20) =
-    NCHAR(1488)+NCHAR(1491)+NCHAR(1502)
-    +NCHAR(1497)+NCHAR(1503);
-
-SELECT
-    @ReportName AS ReportName,
-    gen_loanrequestId,
-    gen_name,
-    CreatedOn,
-    CreatedByName,
-
-    CASE
-        WHEN CreatedBy IN
-            (SELECT SystemUserId FROM @Interfaces)
-            THEN @Created + @By + @Interface
-        WHEN CreatedBy NOT IN
-            (SELECT SystemUserId FROM @Admins)
-            THEN @Not + @Created + @By + @Admin
-        ELSE '   '
-    END AS CreatedBy_comments,
-
-    ModifiedOn,
-    ModifiedByName,
-
-    CASE
-        WHEN ModifiedBy IN
-            (SELECT SystemUserId FROM @Interfaces)
-            THEN @Modified + @By + @Interface
-        WHEN ModifiedBy NOT IN
-            (SELECT SystemUserId FROM @Admins)
-            THEN @Not + @Modified + @By + @Admin
-        ELSE '   '
-    END AS ModifiedBy_comments
-
-FROM gen_loanrequest WITH (NOLOCK)
+-- R01
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 1, N'01. בקשות הלוואה', COUNT_BIG(*)
+from gen_loanrequest WITH (NOLOCK)
 WHERE
-(
-    CreatedOn >= @DateFrom
-    AND CreatedOn < @DateToExclusive
-    AND CreatedBy IN
-        (SELECT SystemUserId FROM @Admins)
-)
-OR
-(
-    ModifiedOn >= @DateFrom
-    AND ModifiedOn < @DateToExclusive
-    AND ModifiedBy IN
-        (SELECT SystemUserId FROM @Admins)
-);
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R02
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 2, N'02. בקשת העברה', COUNT_BIG(*)
+from  gen_transferrequest WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R03
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 3, N'03. הגדרות עמלות צבירה והפקדה', COUNT_BIG(*)
+from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R04
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 4, N'04. העברות קופה החוצה', COUNT_BIG(*)
+from  Gen_customercare WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R05
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 5, N'05. הצטרפויות ממוכנות', COUNT_BIG(*)
+from  gen_automatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R06
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 6, N'06. הצטרפויות פנסייה', COUNT_BIG(*)
+from  gen_pensionjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R07
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 7, N'07. חוזה סוכן', COUNT_BIG(*)
+from  FilteredGen_agentcontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R08
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 8, N'08. חישוב עמלות ידניות', COUNT_BIG(*)
+from  Gen_manualagentmanagementfeetotal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R09
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 9, N'09. חישוב עמלות סוכנים', COUNT_BIG(*)
+from  FilteredGen_commissioncalculationlog as commissioncalculationlog WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R10
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 10, N'10. מיני הצטרפויות ממוכנות', COUNT_BIG(*)
+from gen_miniautomatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R11
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 11, N'11. מפקחים לחוזה סוכן', COUNT_BIG(*)
+from  FilteredGen_supervisoragentscontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R12
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 12, N'12. משיכות פנסיה', COUNT_BIG(*)
+from  Filteredgen_withdrawalpension as gen_withdrawalpension WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R13
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 13, N'13. משיכות', COUNT_BIG(*)
+from  Gen_withdrawal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R14
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 14, N'14. סוכניות', COUNT_BIG(*)
+from  FilteredGen_agencie as gen_agencie WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R15
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 15, N'15. סוכנים', COUNT_BIG(*)
+from  FilteredGen_agents as gen_agents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R16
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 16, N'16. עדכון דמי ניהול לקוח', COUNT_BIG(*)
+from  Gen_mfrequestsmain WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R17
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 17, N'17. עדכון דמי ניהול קופות', COUNT_BIG(*)
+from Gen_mfrequests WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- R18
+INSERT INTO @Summary (TabNo, TabName, RecordCount)
+SELECT 18, N'18. עמלות מפקח סוכן', COUNT_BIG(*)
+from  gen_supervisorcommissionagents as gen_supervisorcommissionagents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+-- One result grid. TOTAL includes all 19 Excel tabs, including the admin roster.
+SELECT TabName, RecordCount
+FROM (
+    SELECT TabNo AS SortOrder, TabName, RecordCount
+    FROM @Summary
+    UNION ALL
+    SELECT 99, N'סה"כ כל הטאבים', SUM(RecordCount)
+    FROM @Summary
+) AS Results
+ORDER BY SortOrder;
