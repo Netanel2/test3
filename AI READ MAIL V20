@@ -1,2 +1,7 @@
-DECLARE @DateFrom date = CONVERT(date, ?, 112);
-DECLARE @DateTo date = CONVERT(date, ?, 112);
+SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" starting.
+Error: 0xC002F210 at 09 - Agent Commission Calculation, Execute SQL Task: Executing the query "SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(d..." failed with the following error: "Explicit conversion from data type int to date is not allowed.". Possible failure reasons: Problems with the query, "ResultSet" property not set correctly, parameters not set correctly, or connection not established correctly.
+Task failed: 09 - Agent Commission Calculation
+Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (1) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
+SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" finished: Failure.
+The program '[28296] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
