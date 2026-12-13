@@ -1,57 +1,18 @@
-static void WriteStyles(PackagePart part)
-        {
-            const string xml = @"<styleSheet xmlns=""http://schemas.openxmlformats.org/spreadsheetml/2006/main"">
-  <fonts count=""1""><font><sz val=""11""/><name val=""Calibri""/></font></fonts>
-  <fills count=""2""><fill><patternFill patternType=""none""/></fill><fill><patternFill patternType=""gray125""/></fill></fills>
-  <borders count=""1""><border><left/><right/><top/><bottom/><diagonal/></border></borders>
-  <cellStyleXfs count=""1""><xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0""/></cellStyleXfs>
-  <cellXfs count=""2"">
-    <xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0"" xfId=""0""/>
-    <xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0"" xfId=""0"" applyAlignment=""1""><alignment horizontal=""right"" readingOrder=""2""/></xf>
-  </cellXfs>
-  <cellStyles count=""1""><cellStyle name=""Normal"" xfId=""0"" builtinId=""0""/></cellStyles>
-</styleSheet>";
-            using (StreamWriter sw = new StreamWriter(
-                part.GetStream(FileMode.Create, FileAccess.Write), new UTF8Encoding(false)))
-            {
-                sw.Write(xml);
-            }
-        }
-
-        static bool ContainsHebrew(string text)
-        {
-            foreach (char ch in text)
-                if ((ch >= '\u0590' && ch <= '\u05FF') ||
-                    (ch >= '\uFB1D' && ch <= '\uFB4F'))
-                    return true;
-            return false;
-        }
-
-        static void Cell(XmlWriter w, string address, object value)
-        {
-            string text;
-            if (value is DateTime)
-                text = ((DateTime)value).ToString("yyyy-MM-dd HH:mm:ss.fffffff",
-                    CultureInfo.InvariantCulture);
-            else if (value is byte[]) text = Convert.ToBase64String((byte[])value);
-            else text = Convert.ToString(value, CultureInfo.InvariantCulture);
-            if (text.Length > 32767) throw new Exception("Excel cell text limit exceeded.");
-            w.WriteStartElement("c", X);
-            w.WriteAttributeString("r", address);
-            if (ContainsHebrew(text))
-                w.WriteAttributeString("s", "1");
-            w.WriteAttributeString("t", "inlineStr");
-            w.WriteStartElement("is", X); w.WriteStartElement("t", X);
-            w.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
-            w.WriteString(text);
-            w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
-        }
-
-        static string Col(int n)
-        {
-            string s = "";
-            while (n > 0) { n--; s = (char)('A' + n % 26) + s; n /= 26; }
-            return s;
-        }
-    }
-}
+Severity	Code	Description	Project	File	Line	Suppression State
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	246	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	122	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	128	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	151	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	197	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	217	Active
+Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	226	Active
+Error	CS1524	Expected catch or finally	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	252	Active
+Error	CS1513	} expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	253	Active
+Error	CS1513	} expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	253	Active
+Error	CS0103	The name 'ToTable' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	96	Active
+Error	CS0103	The name 'result' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	108	Active
+Error	CS0127	Since 'ScriptMain.Main()' returns void, a return keyword must not be followed by an object expression	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	112	Active
+Error	CS0103	The name 'result' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	114	Active
+Error	CS0127	Since 'ScriptMain.Main()' returns void, a return keyword must not be followed by an object expression	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	115	Active
+Error	CS0103	The name 'result' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	118	Active
+Error	CS0127	Since 'ScriptMain.Main()' returns void, a return keyword must not be followed by an object expression	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	119	Active
