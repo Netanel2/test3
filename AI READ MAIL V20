@@ -1,7 +1,46 @@
-SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" starting.
-Error: 0xC002F210 at 09 - Agent Commission Calculation, Execute SQL Task: Executing the query "SET NOCOUNT ON;
-DECLARE @DateFrom date = CONVERT(d..." failed with the following error: "Explicit conversion from data type int to date is not allowed.". Possible failure reasons: Problems with the query, "ResultSet" property not set correctly, parameters not set correctly, or connection not established correctly.
-Task failed: 09 - Agent Commission Calculation
-Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (1) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
-SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" finished: Failure.
-The program '[28296] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
+2. שינוי קוד C#
+לחץ על Edit Script.
+
+חפש באמצעות Ctrl+F את החלק הבא:
+string filePath = Path.Combine(
+    desktop,
+    "CRM_Admin_Audit_TEST_" +
+    DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") +
+    ".xlsx");
+
+
+מחק אותו ובמקומו תדביק:
+
+string dateFrom =
+    Dts.Variables["User::DateFrom"].Value.ToString();
+
+string dateTo =
+    Dts.Variables["User::DateTo"].Value.ToString();
+
+string filePath = Path.Combine(
+    desktop,
+    "CRM_Admin_Audit_" +
+    dateFrom + "_" +
+    dateTo + ".xlsx");
+
+
+
+3. מניעת שגיאה אם הקובץ כבר קיים
+חפש את השורה:
+File.Move(tempPath, filePath);
+
+
+ותחליף אותה ב:
+if (File.Exists(filePath))
+{
+    File.Replace(tempPath, filePath, null);
+}
+else
+{
+    File.Move(tempPath, filePath);
+}
+
+
+כך, אם תפיק שוב דוח לאותה תקופה, הקובץ החדש יחליף את הקובץ הקודם. אם האקסל פתוח, תצטרך לסגור אותו לפני ההרצה.
+4. שמירה והרצה
+לחץ Ctrl+S, לאחר מכן Ctrl+Shift+B, סגור את חלון הקוד, לחץ OK והרץ באמצעות F5.
