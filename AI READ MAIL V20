@@ -1,196 +1,107 @@
-Severity	Code	Description	Project	File	Line	Suppression State
-Error	CS1519	Invalid token '{' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	63	Active
-Error	CS1519	Invalid token 'try' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	65	Active
-Error	CS1519	Invalid token 'if' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1031	Type expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1026	) expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1519	Invalid token '!' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1519	Invalid token '(' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1519	Invalid token ')' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	69	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	69	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '(' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '.' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1002	; expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	CS1026	) expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	CS1519	Invalid token '(' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	CS1519	Invalid token ')' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	CS1519	Invalid token ')' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	CS1519	Invalid token '(' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	CS1026	) expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	CS1519	Invalid token '(' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1031	Type expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1026	) expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1031	Type expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1002	; expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1519	Invalid token ',' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1519	Invalid token ',' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	CS1519	Invalid token ',' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	CS1519	Invalid token '+' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	90	Active
-Error	CS1519	Invalid token 'for' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1026	) expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1003	Syntax error, '>' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1519	Invalid token ';' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1519	Invalid token '++' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1519	Invalid token '++' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS1519	Invalid token 'try' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1519	Invalid token '=' in class, record, struct, or interface member declaration	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1003	Syntax error, ',' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1003	Syntax error, ',' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS8124	Tuple must contain at least two elements.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1003	Syntax error, ',' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1003	Syntax error, ',' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1001	Identifier expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS8370	Feature 'top-level statements' is not available in C# 7.3. Please use language version 9.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	99	Active
-Error	CS8803	Top-level statements must precede namespace and type declarations.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	99	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	108	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	110	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	117	Active
-Error	CS1003	Syntax error, 'try' expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	117	Active
-Error	CS1514	{ expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	117	Active
-Error	CS1513	} expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	117	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	124	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	126	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	144	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	150	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	172	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	219	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	239	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	248	Active
-Error	CS8370	Feature 'static local functions' is not available in C# 7.3. Please use language version 8.0 or greater.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	268	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	274	Active
-Error	CS1022	Type or namespace definition, or end-of-file expected	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	275	Active
-Error	CS0106	The modifier 'new' is not valid for this item	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	69	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	69	Active
-Error	CS0246	The type or namespace name 'desktop' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	69	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS0501	'ScriptMain.ScriptMain()' must declare a body because it is not marked abstract, extern, or partial	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	CS0106	The modifier 'new' is not valid for this item	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS0426	The type name 'Relative' does not exist in the type 'UriKind'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	90	Active
-Error	CS0501	'ScriptMain.ScriptMain(styles)' must declare a body because it is not marked abstract, extern, or partial	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	90	Active
-Error	CS0246	The type or namespace name 'styles' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	90	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0501	'ScriptMain.ScriptMain(Dts.Variables[], Value)' must declare a body because it is not marked abstract, extern, or partial	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0246	The type or namespace name 'Dts' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0270	Array size cannot be specified in a variable declaration (try initializing with a 'new' expression)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0246	The type or namespace name 'Value' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0106	The modifier 'new' is not valid for this item	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS1520	Method must have a return type	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS0246	The type or namespace name 'key' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS0246	The type or namespace name 'e' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	CS0246	The type or namespace name 'e' could not be found (are you missing a using directive or an assembly reference?)	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	97	Active
-Error	IDE1007	The name 'Directory.Exists' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	IDE1007	The name 'Exists' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	IDE1007	The name 'desktop' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	68	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'VSTARTScriptObjectModelBase.Dts'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	71	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'VSTARTScriptObjectModelBase.Dts'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	73	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'ScriptMain.desktop'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	76	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'ScriptMain.dateFrom'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	77	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'ScriptMain.dateTo'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	77	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'ScriptMain.time'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	77	Active
-Error	IDE1007	The name 'temp' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	IDE1007	The name 'path' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	IDE1007	The name 'Guid.NewGuid' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	IDE1007	The name 'NewGuid' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	78	Active
-Error	IDE1007	The name 'ExcelPackage.Open' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	IDE1007	The name 'Open' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	IDE1007	The name 'temp' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	79	Active
-Error	IDE1007	The name 'FileMode.CreateNew' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	IDE1007	The name 'CreateNew' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	IDE1007	The name 'FileAccess.ReadWrite' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	IDE1007	The name 'ReadWrite' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	80	Active
-Error	CS0103	The name 'p' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	83	Active
-Error	CS0236	A field initializer cannot reference the non-static field, method, or property 'ScriptMain.uri'	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	83	Active
-Error	IDE1007	The name 'p.CreateRelationship' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'p' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'CreateRelationship' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'uri' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'TargetMode.Internal' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'Internal' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	IDE1007	The name 'R' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	85	Active
-Error	CS0103	The name 'p' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	86	Active
-Error	IDE1007	The name 'book.CreateRelationship' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	IDE1007	The name 'book' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	IDE1007	The name 'CreateRelationship' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	88	Active
-Error	IDE1007	The name 'TargetMode.Internal' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	IDE1007	The name 'Internal' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	IDE1007	The name 'R' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	89	Active
-Error	IDE1007	The name 'i<Names.Length' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	IDE1007	The name 'Names.Length' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	IDE1007	The name 'Names' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	IDE1007	The name 'Length' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	IDE1007	The name 'i' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	91	Active
-Error	CS0103	The name 'i' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	93	Active
-Error	IDE1007	The name 't' does not exist in the current context.	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	95	Active
-Error	CS0103	The name 'i' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	99	Active
-Error	CS0103	The name 'p' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	100	Active
-Error	CS0103	The name 'CT' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	101	Active
-Error	CS0103	The name 'book' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	102	Active
-Error	CS0103	The name 'R' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	103	Active
-Error	CS0103	The name 'i' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	103	Active
-Error	CS0103	The name 't' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	104	Active
-Error	CS0103	The name 'Dts' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	106	Active
-Error	CS0103	The name 'key' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	107	Active
-Error	CS0103	The name 't' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	107	Active
-Error	CS0103	The name 'book' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	109	Active
-Error	CS0103	The name 'temp' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	111	Active
-Error	CS0103	The name 'path' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	111	Active
-Error	CS0103	The name 'temp' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	112	Active
-Error	CS0103	The name 'Dts' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	114	Active
-Error	CS0103	The name 'path' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	114	Active
-Error	CS0103	The name 'Dts' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	116	Active
-Error	CS0103	The name 'temp' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	120	Active
-Error	CS0103	The name 'temp' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	120	Active
-Error	CS0103	The name 'Dts' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	121	Active
-Error	CS0103	The name 'Dts' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	122	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	155	Active
-Error	CS0103	The name 'R' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	156	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	157	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	158	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	160	Active
-Error	CS0103	The name 'Names' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	161	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	163	Active
-Error	CS0103	The name 'Names' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	164	Active
-Error	CS0103	The name 'R' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	166	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	180	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	181	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	182	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	185	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	191	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	192	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	198	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	199	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	207	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	213	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	257	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	262	Active
-Error	CS0103	The name 'X' does not exist in the current context	ST_929978b898d84070bb1a2f6053b051cc	C:\Users\netanelma\AppData\Local\Temp\Vsta\SSIS_ST150\VstaaZgmxR2tDUKmpVv73e26Xg\VstaFGGMmr_NtkCaLHIDJdd05A\ScriptMain.cs	262	Active
+using System;
+using System.Data;
+using System.Data.OleDb;
+using System.IO;
+using System.IO.Packaging;
+using System.Xml;
+using System.Text;
+using System.Globalization;
+using Microsoft.SqlServer.Dts.Runtime;
+using ExcelPackage = System.IO.Packaging.Package;
+
+namespace ST_929978b898d84070bb1a2f6053b051cc
+{
+    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
+    public partial class ScriptMain :
+        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
+    {
+        const string X = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const string CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+        static readonly string[] Names =
+        {
+            "00. \u05E8\u05E9\u05D9\u05DE\u05EA \u05D0\u05D3" +
+            "\u05DE\u05D9\u05E0\u05D9\u05DD",
+            "01. \u05D1\u05E7\u05E9\u05D5\u05EA \u05D4\u05DC" +
+            "\u05D5\u05D5\u05D0\u05D4",
+            "02. \u05D1\u05E7\u05E9\u05EA \u05D4\u05E2\u05D1" +
+            "\u05E8\u05D4",
+            "03. \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05E2" +
+            "\u05DE\u05DC\u05D5\u05EA \u05E6\u05D1\u05D9\u05E8\u05D4 \u05D5" +
+            "\u05D4\u05E4\u05E7\u05D3\u05D4",
+            "04. \u05D4\u05E2\u05D1\u05E8\u05D5\u05EA \u05E7" +
+            "\u05D5\u05E4\u05D4 \u05D4\u05D7\u05D5\u05E6\u05D4",
+            "05. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
+            "\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0\u05D5\u05EA",
+            "06. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
+            "\u05EA \u05E4\u05E0\u05E1\u05D9\u05D9\u05D4",
+            "07. \u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB" +
+            "\u05DF",
+            "08. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
+            "\u05DC\u05D5\u05EA \u05D9\u05D3\u05E0\u05D9\u05D5\u05EA",
+            "09. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
+            "\u05DC\u05D5\u05EA \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
+            "10. \u05DE\u05D9\u05E0\u05D9 \u05D4\u05E6\u05D8" +
+            "\u05E8\u05E4\u05D5\u05D9\u05D5\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0" +
+            "\u05D5\u05EA",
+            "11. \u05DE\u05E4\u05E7\u05D7\u05D9\u05DD \u05DC" +
+            "\u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB\u05DF",
+            "12. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05E4" +
+            "\u05E0\u05E1\u05D9\u05D4",
+            "13. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA",
+            "14. \u05E1\u05D5\u05DB\u05E0\u05D9\u05D5\u05EA",
+            "15. \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
+            "16. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
+            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05DC\u05E7\u05D5\u05D7",
+            "17. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
+            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05E7\u05D5\u05E4\u05D5" +
+            "\u05EA",
+            "18. \u05E2\u05DE\u05DC\u05D5\u05EA \u05DE\u05E4" +
+            "\u05E7\u05D7 \u05E1\u05D5\u05DB\u05DF"
+        };
+
+        public void Main()
+        {
+            string temp = null;
+            try
+            {
+                string desktop = @"\\server\Users\מערכות מידע\QA אפליקציות\Support\Admin_report";
+                if (!Directory.Exists(desktop))
+                    throw new Exception("Output folder not found or inaccessible: " + desktop);
+
+                string dateFrom = Convert.ToString(Dts.Variables["User::DateFrom"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                string dateTo = Convert.ToString(Dts.Variables["User::DateTo"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                string time = DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
+                string path = Path.Combine(desktop, "CRM_Admin_Audit_" +
+                    dateFrom + "_" + dateTo + "_" + time + ".xlsx");
+                temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                using (ExcelPackage p = ExcelPackage.Open(temp,
+                    FileMode.CreateNew, FileAccess.ReadWrite))
+                {
+                    Uri uri = new Uri("/xl/workbook.xml", UriKind.Relative);
+                    PackagePart book = p.CreatePart(uri, CT + "sheet.main+xml",
+                        CompressionOption.Normal);
+                    p.CreateRelationship(uri, TargetMode.Internal, R + "/officeDocument");
+                    PackagePart styles = p.CreatePart(new Uri("/xl/styles.xml", UriKind.Relative),
+                        CT + "styles+xml", CompressionOption.Normal);
+                    book.CreateRelationship(new Uri("styles.xml", UriKind.Relative),
+                        TargetMode.Internal, R + "/styles", "rIdStyles");
+                    WriteStyles(styles);
+                    for (int i = 0; i < Names.Length; i++)
+                    {
+                        string key = "User::R" + i.ToString("00");
+                        DataTable t;
+                        try { t = ToTable(Dts.Variables[key].Value); }
+                        catch (Exception e) { throw new Exception(key + ": " + e.Message, e); }
+                        string rel = "worksheets/sheet" + (i + 1) + ".xml";
+                        PackagePart sheet = p.CreatePart(new Uri("/xl/" + rel, UriKind.Relative),
+                            CT + "worksheet+xml", CompressionOption.Normal);
+                        book.CreateRelationship(new Uri(rel, UriKind.Relative),
+                            TargetMode.Internal, R + "/worksheet", "rId" + (i + 1));
+                        WriteSheet(sheet, t);
+                        bool more = true;
+                        Dts.Events.FireInformation(0, "Excel Export",
+                            key + ": " + t.Rows.Count + " rows", "", 0, ref more);
+                    }
