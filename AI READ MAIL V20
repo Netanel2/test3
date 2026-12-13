@@ -1,17 +1,10 @@
 
+USE ALTSHULER_MSCRM;
+
 SET NOCOUNT ON;
 
-DECLARE @DateFrom date = CONVERT(date, ?, 112);
-DECLARE @DateTo date = CONVERT(date, ?, 112);
-
-IF @DateFrom IS NULL
-   OR @DateTo IS NULL
-   OR @DateFrom > @DateTo
-   OR @DateTo = '99991231'
-BEGIN
-    RAISERROR(N'Invalid date range', 16, 1);
-    RETURN;
-END;
+DECLARE @DateFrom date = '20260701';
+DECLARE @DateTo date = '20260930';
 
 DECLARE @DateToExclusive datetime =
     DATEADD(DAY, 1, CAST(@DateTo AS datetime));
@@ -30,12 +23,6 @@ INNER JOIN Role AS R WITH (NOLOCK)
     ON SUR.RoleId = R.RoleId
 WHERE R.Name = N'System Administrator';
 
-IF NOT EXISTS (SELECT 1 FROM @Admins)
-BEGIN
-    RAISERROR(N'No administrators found.', 16, 1);
-    RETURN;
-END;
-
 DECLARE @Interfaces TABLE
 (
     SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
@@ -48,41 +35,37 @@ VALUES
 ('545AF871-1400-EC11-8144-000C299666B1');
 
 SELECT
-    N'הצטרפויות פנסייה' AS ReportName,
-    gen_fundnumber,
-    gen_pensionjoiningId,
-    gen_name,
+    N'עדכון דמי ניהול קופות' AS ReportName,
+    Gen_mfrequestsId,
+    Gen_CustomerIDNumber,
     CreatedOn,
     CreatedByName,
+    CreatedBy,
 
     CASE
         WHEN CreatedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'נוצר ע"י ממשק'
-
+            (SELECT SystemUserId FROM @Interfaces)
+            THEN N'נוצר ע"י ממשק'
         WHEN CreatedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא נוצר ע"י אדמין'
-
-        ELSE '   '
+            (SELECT SystemUserId FROM @Admins)
+            THEN N'לא נוצר ע"י אדמין'
+        ELSE '    '
     END AS CreatedBy_comments,
 
     ModifiedOn,
-    modifiedbyname,
+    ModifiedByName,
 
     CASE
         WHEN ModifiedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'השתנה ע"י ממשק'
-
+            (SELECT SystemUserId FROM @Interfaces)
+            THEN N'השתנה ע"י ממשק'
         WHEN ModifiedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא השתנה ע"י אדמין'
-
-        ELSE '   '
+            (SELECT SystemUserId FROM @Admins)
+            THEN N'לא השתנה ע"י אדמין'
+        ELSE '    '
     END AS ModifiedBy_comments
 
-FROM gen_pensionjoining WITH (NOLOCK)
+FROM Gen_mfrequests WITH (NOLOCK)
 
 WHERE
 (
