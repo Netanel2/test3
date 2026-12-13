@@ -1,17 +1,44 @@
-1. בחלון Variables קיימים המשתנים:
-Name	Data Type
-DateFrom	DateTime
-DateTo	DateTime
-R05	Object
+1. עדכון ReadOnlyVariables
+לחץ פעמיים על רכיב Generate Excel.
 
-2. בחלון General מוגדר:
-שדה	ערך
-BypassPrepare	True
-ResultSet	Full result set
+בשדה ReadOnlyVariables תמחק את מה שקיים ותדביק:
 
-3. בחלון Parameter Mapping מוגדר:
-Variable Name	Direction	Data Type	Parameter Name	Parameter Size
-User::DateFrom	Input	DBTIMESTAMP	0	-1
-User::DateTo	Input	DBTIMESTAMP	1	-1
+User::R00,User::R01,User::R02,User::R03,User::R04,User::R05,User::R06,User::R07,User::R08,User::R09,User::R10,User::R11,User::R12,User::R13,User::R14,User::R15,User::R16,User::R17,User::R18
 
-המיפוי הזה מתאים לחיבור OLE DB.
+
+
+2. עדכון קוד C#
+לחץ על Edit Script.
+
+חפש בקוד את החלק:
+private static readonly string[] SheetNames =
+
+
+תחליף את כל המערך במערך הבא:
+
+private static readonly string[] SheetNames =
+{
+    "00. רשימת אדמינים",
+    "01. בקשות הלוואה",
+    "02. בקשת העברה",
+    "03. הגדרות עמלות צבירה והפקדה",
+    "04. העברות קופה החוצה",
+    "05. הצטרפויות ממוכנות",
+    "06. הצטרפויות פנסייה",
+    "07. חוזה סוכן",
+    "08. חישוב עמלות ידניות",
+    "09. חישוב עמלות סוכנים",
+    "10. מיני הצטרפויות ממוכנות",
+    "11. מפקחים לחוזה סוכן",
+    "12. משיכות פנסיה",
+    "13. משיכות",
+    "14. סוכניות",
+    "15. סוכנים",
+    "16. עדכון דמי ניהול לקוח",
+    "17. עדכון דמי ניהול קופות",
+    "18. עמלות מפקח סוכן"
+};
+
+
+
+אין צורך לשנות את יתר הקוד, בהנחה שאתה עדיין משתמש בקוד המקורי שבדקנו.
