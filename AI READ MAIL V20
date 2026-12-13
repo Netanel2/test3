@@ -1,1 +1,11 @@
-\\server\Users\מערכות מידע\QA אפליקציות\Support\Admin_report
+2. חפש בקוד באמצעות Ctrl+F
+Environment.GetFolderPath
+
+
+אמורה להיות שם הגדרה דומה לזאת:
+string desktop = Environment.GetFolderPath(
+    Environment.SpecialFolder.DesktopDirectory);
+
+
+3. החלף אותה בשורה הבאה
+string desktop = @"\\server\Users\מערכות מידע\QA אפליקציות\Support\Admin_report";
