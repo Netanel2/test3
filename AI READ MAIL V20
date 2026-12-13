@@ -1,14 +1,575 @@
-SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" starting.
-Error: 0x0 at Script Task, Excel Export: Microsoft.SqlServer.Dts.Runtime.DtsRuntimeException: The element cannot be found in a collection. This error happens when you try to retrieve an element from a collection on a container during execution of the package and the element is not there.
- ---> System.Runtime.InteropServices.COMException: The element cannot be found in a collection. This error happens when you try to retrieve an element from a collection on a container during execution of the package and the element is not there.
+USE [ALTSHULER_MSCRM];
+SET NOCOUNT ON;
 
-   at Microsoft.SqlServer.Dts.Runtime.Wrapper.IDTSVariables100.get_Item(Object Index)
-   at Microsoft.SqlServer.Dts.Runtime.Variables.get_Item(Object index)
-   --- End of inner exception stack trace ---
-   at Microsoft.SqlServer.Dts.Runtime.Variables.get_Item(Object index)
-   at ST_CRM_Audit.ScriptMain.Main()
-Error: 0x6 at Script Task: The script returned a failure result.
-Task failed: Script Task
-Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (2) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
-SSIS package "C:\Users\netanelma\source\repos\CRM_Admin_Audit.dtsx\CRM_Admin_Audit.dtsx\Package.dtsx" finished: Failure.
-The program '[31000] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
+-- Edit dates here only (inclusive calendar dates; entire end date included).
+DECLARE @DateFrom datetime = '20260701';
+DECLARE @DateTo datetime = '20260930';
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+
+-- Load current direct System Administrator assignments on every execution.
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @AdminCount INT;
+SELECT @AdminCount = COUNT(*) FROM @Admins;
+PRINT N'Total administrators in audit: ' + CONVERT(nvarchar(12), @AdminCount);
+
+-- Interface accounts (separate classification).
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+-- Current administrator roster (including disabled accounts with the role).
+SELECT A.SystemUserId, SU.FullName, SU.DomainName, SU.Title, SU.IsDisabled
+FROM @Admins AS A
+INNER JOIN SystemUser AS SU WITH (NOLOCK) ON SU.SystemUserId = A.SystemUserId
+ORDER BY SU.FullName, A.SystemUserId;
+
+-- Summary of report result sets.
+DECLARE @QuerySummary TABLE
+(
+    QueryNo int NOT NULL PRIMARY KEY,
+    ReportName nvarchar(200) NOT NULL,
+    RecordCount bigint NOT NULL
+);
+DECLARE @ReportRowCount bigint;
+
+-- 01. בקשות הלוואה
+PRINT N'01. בקשות הלוואה';
+SELECT N'בקשות הלוואה' AS ReportName,
+    gen_loanrequestId ,gen_name,CreatedOn,
+--CreatedBy,
+CreatedByName,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn, 
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+ from gen_loanrequest WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (1, N'בקשות הלוואה', @ReportRowCount);
+
+
+-- 02. בקשת העברה
+PRINT N'02. בקשת העברה';
+SELECT N'בקשת העברה' AS ReportName,
+    gen_transferrequestid,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  gen_transferrequest WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (2, N'בקשת העברה', @ReportRowCount);
+
+
+-- 03. הגדרות מעמלות מצבירה ומהפקדה
+PRINT N'03. הגדרות מעמלות מצבירה ומהפקדה';
+SELECT N'הגדרות מעמלות מצבירה ומהפקדה' AS ReportName,
+    "gen_agencontractid",gen_agencontractidName ,gen_name ,CreatedOn , 
+--CreatedBy,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (3, N'הגדרות מעמלות מצבירה ומהפקדה', @ReportRowCount);
+
+
+-- 04. העברות קופה החוצה
+PRINT N'04. העברות קופה החוצה';
+SELECT N'העברות קופה החוצה' AS ReportName,
+    Gen_customercareId , gen_customeraccountName ,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_customercare WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (4, N'העברות קופה החוצה', @ReportRowCount);
+
+
+-- 05. הצטרפויות ממוכנות
+PRINT N'05. הצטרפויות ממוכנות';
+SELECT N'הצטרפויות ממוכנות' AS ReportName,
+    gen_customeraccountid , gen_automatedincident ,
+ CreatedOn,
+ --CreatedBy,
+ CreatedByName   ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  gen_automatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (5, N'הצטרפויות ממוכנות', @ReportRowCount);
+
+
+-- 06. הצטרפויות פנסייה
+PRINT N'06. הצטרפויות פנסייה';
+SELECT N'הצטרפויות פנסייה' AS ReportName,
+    gen_fundnumber  ,gen_pensionjoiningId , gen_name ,
+---CreatedBy,
+ CreatedOn  ,	
+ CreatedByName  ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ ModifiedOn,
+ modifiedbyname ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins)
+then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  gen_pensionjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (6, N'הצטרפויות פנסייה', @ReportRowCount);
+
+
+-- 07. חוזה סוכן
+PRINT N'07. חוזה סוכן';
+SELECT N'חוזה סוכן' AS ReportName,
+    Gen_brokernumber ,gen_agencynameName  ,gen_agentnameName ,
+CreatedOn  ,
+--CreatedBy,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_agentcontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (7, N'חוזה סוכן', @ReportRowCount);
+
+
+-- 08. חישוב עמלות ידניות
+PRINT N'08. חישוב עמלות ידניות';
+SELECT N'חישוב עמלות ידניות' AS ReportName,
+    Gen_agentnameName ,Gen_agencynameName ,
+CreatedOn ,	   
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_manualagentmanagementfeetotal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (8, N'חישוב עמלות ידניות', @ReportRowCount);
+
+
+-- 09. חישוב עמלות סוכנים
+PRINT N'09. חישוב עמלות סוכנים';
+SELECT N'חישוב עמלות סוכנים' AS ReportName,
+    gen_commissioncalculationlogid, gen_executionmonth,
+CreatedOn ,CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+
+from  FilteredGen_commissioncalculationlog as commissioncalculationlog WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (9, N'חישוב עמלות סוכנים', @ReportRowCount);
+
+
+-- 10. מיני הצטרפויות ממוכנות
+PRINT N'10. מיני הצטרפויות ממוכנות';
+SELECT N'מיני הצטרפויות ממוכנות' AS ReportName,
+    gen_miniautomatedjoiningId ,gen_name  ,
+ CreatedOn , 
+---CreatedBy,
+ CreatedByName,
+ case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ ModifiedOn ,
+ ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from gen_miniautomatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (10, N'מיני הצטרפויות ממוכנות', @ReportRowCount);
+
+
+-- 11. מפקחים לחוזה סוכן
+PRINT N'11. מפקחים לחוזה סוכן';
+SELECT N'מפקחים לחוזה סוכן' AS ReportName,
+    Gen_supervisoragentscontractId  ,Gen_agentcontractnameName ,
+ Gen_name  , 
+ CreatedOn  ,
+ --CreatedBy,
+ CreatedByName ,
+ case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn  ,
+ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_supervisoragentscontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (11, N'מפקחים לחוזה סוכן', @ReportRowCount);
+
+
+-- 12. משיכות פנסיה
+PRINT N'12. משיכות פנסיה';
+SELECT N'משיכות פנסיה' AS ReportName,
+    gen_name, gen_withdrawalpensionid, CreatedOn, CreatedByName, 
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+
+from  Filteredgen_withdrawalpension as gen_withdrawalpension WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (12, N'משיכות פנסיה', @ReportRowCount);
+
+
+-- 13. משיכות
+PRINT N'13. משיכות';
+SELECT N'משיכות' AS ReportName,
+    Gen_withdrawalId as "gen_withdrawalid" , Gen_fundwithdrawalid  , 
+CreatedOn  , CreatedByName as "createdbyname" ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn  , ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_withdrawal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (13, N'משיכות', @ReportRowCount);
+
+
+-- 14. סוכניות
+PRINT N'14. סוכניות';
+SELECT N'סוכניות' AS ReportName,
+    gen_agencieid , Gen_name,CreatedOn ,CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+
+from  FilteredGen_agencie as gen_agencie WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (14, N'סוכניות', @ReportRowCount);
+
+
+-- 15. סוכנים
+PRINT N'15. סוכנים';
+SELECT N'סוכנים' AS ReportName,
+    Gen_agentsId , Gen_name, 
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+
+from  FilteredGen_agents as gen_agents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (15, N'סוכנים', @ReportRowCount);
+
+
+-- 16. עדכון דמי ניהול לקוח
+PRINT N'16. עדכון דמי ניהול לקוח';
+SELECT N'עדכון דמי ניהול לקוח' AS ReportName,
+    Gen_mfrequestsmainId , Gen_CustomerIdNumber , 
+CreatedOn  ,
+ CreatedByName ,  
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn   ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_mfrequestsmain WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (16, N'עדכון דמי ניהול לקוח', @ReportRowCount);
+
+
+-- 17. עדכון דמי ניהול קופות
+PRINT N'17. עדכון דמי ניהול קופות';
+SELECT N'עדכון דמי ניהול קופות' AS ReportName,
+    Gen_mfrequestsId  ,Gen_CustomerIDNumber,
+CreatedOn ,
+CreatedByName,CreatedBy,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments', 
+ModifiedOn  ,
+ModifiedByName , 
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+ from Gen_mfrequests WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (17, N'עדכון דמי ניהול קופות', @ReportRowCount);
+
+
+-- 18. עמלות מפקח סוכן
+PRINT N'18. עמלות מפקח סוכן';
+SELECT N'עמלות מפקח סוכן' AS ReportName,
+    gen_name, CreatedOn, CreatedByName,gen_supervisorcommissionagentsid,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+
+from  gen_supervisorcommissionagents as gen_supervisorcommissionagents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (18, N'עמלות מפקח סוכן', @ReportRowCount);
+
+
+
+
+
+-- Final summary (counts of returned rows, not distinct records across reports).
+SELECT
+    CASE WHEN QueryNo IS NULL THEN N'TOTAL'
+         ELSE RIGHT(N'0' + CONVERT(nvarchar(10), QueryNo), 2)
+    END AS [QueryNo],
+    CASE WHEN QueryNo IS NULL THEN N'סה"כ רשומות'
+         ELSE MAX(ReportName)
+    END AS [ReportName],
+    SUM(RecordCount) AS [RecordCount]
+FROM @QuerySummary
+GROUP BY GROUPING SETS ((QueryNo), ())
+ORDER BY CASE WHEN QueryNo IS NULL THEN 1 ELSE 0 END, QueryNo;
