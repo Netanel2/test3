@@ -1,89 +1,56 @@
+נגיד זה
 
-SET NOCOUNT ON;
-
-DECLARE @DateFrom date = CONVERT(date, ?, 112);
-DECLARE @DateTo date = CONVERT(date, ?, 112);
-
-DECLARE @DateToExclusive datetime =
-    DATEADD(DAY, 1, CAST(@DateTo AS datetime));
-
-DECLARE @Admins TABLE
-(
-    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
-);
-
-INSERT INTO @Admins (SystemUserId)
-SELECT DISTINCT SU.SystemUserId
-FROM SystemUser AS SU WITH (NOLOCK)
-INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
-    ON SU.SystemUserId = SUR.SystemUserId
-INNER JOIN Role AS R WITH (NOLOCK)
-    ON SUR.RoleId = R.RoleId
-WHERE R.Name = N'System Administrator';
-
-IF NOT EXISTS (SELECT 1 FROM @Admins)
-BEGIN
-    RAISERROR(N'No administrators found.', 16, 1);
-    RETURN;
-END;
-
-DECLARE @Interfaces TABLE
-(
-    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
-);
-
-INSERT INTO @Interfaces (SystemUserId)
-VALUES
-('258AA730-3380-E611-A91E-005056B0BB94'),
-('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312');
-
-SELECT
-    N'בקשת העברה' AS ReportName,
-    Gen_customercareId,
-    gen_customeraccountName,
-    CreatedOn,
-    CreatedByName,
-
-    CASE
-        WHEN CreatedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'נוצר ע"י ממשק'
-
-        WHEN CreatedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא נוצר ע"י אדמין'
-
-        ELSE '   '
-    END AS CreatedBy_comments,
-
-    ModifiedOn,
-    ModifiedByName,
-
-    CASE
-        WHEN ModifiedBy IN
-        (SELECT SystemUserId FROM @Interfaces)
-        THEN N'השתנה ע"י ממשק'
-
-        WHEN ModifiedBy NOT IN
-        (SELECT SystemUserId FROM @Admins)
-        THEN N'לא השתנה ע"י אדמין'
-
-        ELSE '   '
-    END AS ModifiedBy_comments
-
-FROM Gen_customercare WITH (NOLOCK)
-
+-- 03. הגדרות מעמלות מצבירה ומהפקדה
+PRINT N'03. הגדרות מעמלות מצבירה ומהפקדה';
+SELECT N'הגדרות מעמלות מצבירה ומהפקדה' AS ReportName,
+    "gen_agencontractid",gen_agencontractidName ,gen_name ,CreatedOn , 
+--CreatedBy,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then N'נוצר ע"י ממשק'
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא נוצר ע"י אדמין'
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then N'השתנה ע"י ממשק'
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then N'לא השתנה ע"י אדמין'
+else '   ' end as  'ModifiedBy_comments'
+from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
 WHERE
-(
-    CreatedOn >= @DateFrom
-    AND CreatedOn < @DateToExclusive
-    AND CreatedBy IN
-        (SELECT SystemUserId FROM @Admins)
-)
-OR
-(
-    ModifiedOn >= @DateFrom
-    AND ModifiedOn < @DateToExclusive
-    AND ModifiedBy IN
-        (SELECT SystemUserId FROM @Admins)
-);
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < DATEADD(DAY, 1, @DateTo)
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < DATEADD(DAY, 1, @DateTo)
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));
+
+SET @ReportRowCount = @@ROWCOUNT;
+INSERT INTO @QuerySummary (QueryNo, ReportName, RecordCount)
+VALUES (3, N'הגדרות מעמלות מצבירה ומהפקדה', @ReportRowCount);
+
+
+
+מביא לי את השגיאה הזאת 
+Msg 1087, Level 15, State 2, Line 116
+Must declare the table variable "@Interfaces".
+Msg 1087, Level 15, State 2, Line 117
+Must declare the table variable "@Admins".
+Msg 1087, Level 15, State 2, Line 121
+Must declare the table variable "@Interfaces".
+Msg 1087, Level 15, State 2, Line 122
+Must declare the table variable "@Admins".
+Msg 319, Level 15, State 1, Line 124
+Incorrect syntax near the keyword 'with'. If this statement is a common table expression, an xmlnamespaces clause or a change tracking context clause, the previous statement must be terminated with a semicolon.
+Msg 1087, Level 15, State 2, Line 128
+Must declare the table variable "@Admins".
+Msg 1087, Level 15, State 2, Line 131
+Must declare the table variable "@Admins".
+Msg 137, Level 15, State 1, Line 133
+Must declare the scalar variable "@ReportRowCount".
+Msg 1087, Level 15, State 2, Line 134
+Must declare the table variable "@QuerySummary".
+
+Completion time: 2026-12-13T12:16:23.1586563+02:00
+
+
+
+שאני מריץ ידני
