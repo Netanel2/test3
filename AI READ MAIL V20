@@ -1,10 +1,100 @@
-"C:\Users\netanelma\source\repos\CRM STEP\CRM STEP\CRM STEP.dtsx" starting.
-Error: 0x0 at 06 - Pension Joining: Incorrect syntax near 'לא השתנה ע"י אדמין'.
-Error: 0x0 at 06 - Pension Joining: Incorrect syntax near the keyword 'with'. If this statement is a common table expression, an xmlnamespaces clause or a change tracking context clause, the previous statement must be terminated with a semicolon.
-Error: 0x0 at 06 - Pension Joining: Incorrect syntax near ')'.
-Error: 0xC002F210 at 06 - Pension Joining, Execute SQL Task: Executing the query "SET NOCOUNT ON;
-DECLARE @DateFrom date = CONVERT(d..." failed with the following error: "Incorrect syntax near ')'.". Possible failure reasons: Problems with the query, "ResultSet" property not set correctly, parameters not set correctly, or connection not established correctly.
-Task failed: 06 - Pension Joining
-Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (4) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
-SSIS package "C:\Users\netanelma\source\repos\CRM STEP\CRM STEP\CRM STEP.dtsx" finished: Failure.
-The program '[19428] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
+
+SET NOCOUNT ON;
+
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+
+IF @DateFrom IS NULL
+   OR @DateTo IS NULL
+   OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+
+DECLARE @DateToExclusive datetime =
+    DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE
+(
+    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
+);
+
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK)
+    ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK)
+    ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE
+(
+    SystemUserId uniqueidentifier NOT NULL PRIMARY KEY
+);
+
+INSERT INTO @Interfaces (SystemUserId)
+VALUES
+('258AA730-3380-E611-A91E-005056B0BB94'),
+('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT
+    N'הצטרפויות פנסייה' AS ReportName,
+    gen_fundnumber,
+    gen_pensionjoiningId,
+    gen_name,
+    CreatedOn,
+    CreatedByName,
+
+    CASE
+        WHEN CreatedBy IN
+        (SELECT SystemUserId FROM @Interfaces)
+        THEN N'נוצר ע"י ממשק'
+
+        WHEN CreatedBy NOT IN
+        (SELECT SystemUserId FROM @Admins)
+        THEN N'לא נוצר ע"י אדמין'
+
+        ELSE '   '
+    END AS CreatedBy_comments,
+
+    ModifiedOn,
+    modifiedbyname,
+
+    CASE
+        WHEN ModifiedBy IN
+        (SELECT SystemUserId FROM @Interfaces)
+        THEN N'השתנה ע"י ממשק'
+
+        WHEN ModifiedBy NOT IN
+        (SELECT SystemUserId FROM @Admins)
+        THEN N'לא השתנה ע"י אדמין'
+
+        ELSE '   '
+    END AS ModifiedBy_comments
+
+FROM gen_pensionjoining WITH (NOLOCK)
+
+WHERE
+(
+    CreatedOn >= @DateFrom
+    AND CreatedOn < @DateToExclusive
+    AND CreatedBy IN
+        (SELECT SystemUserId FROM @Admins)
+)
+OR
+(
+    ModifiedOn >= @DateFrom
+    AND ModifiedOn < @DateToExclusive
+    AND ModifiedBy IN
+        (SELECT SystemUserId FROM @Admins)
+);
