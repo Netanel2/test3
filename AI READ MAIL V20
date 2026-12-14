@@ -1,25 +1,25 @@
 SELECT
-    gen_accountcontactId,
-    gen_accountIdName,
-    gen_email,
-    statecode,
-    statuscode
-FROM dbo.gen_accountcontact
-WHERE gen_accountId =
-    '95C0D59B-5F4B-4A1B-A3D9-F2EED1BE8B55'
-AND statecode = 0
-AND NULLIF(LTRIM(RTRIM(gen_email)), '') IS NULL;
+    WorkflowId,
+    Name,
+    PrimaryEntity,
+    StateCode,
+    Mode,
+    TriggerOnUpdateAttributeList,
+    ModifiedOn
+FROM dbo.Workflow
+WHERE PrimaryEntity = 'gen_takbulim'
+AND StateCode = 1
+AND TriggerOnUpdateAttributeList
+    LIKE '%gen_workflowtimeout%';
 
 
 SELECT TOP (20)
-    Name,
     CreatedOn,
-    StateCode,
-    StatusCode,
-    ErrorCode,
-    FriendlyMessage,
-    Message
-FROM dbo.AsyncOperation
-WHERE RegardingObjectId =
-    '678989e1-44b2-f111-819d-000c299666b1'
+    TypeName,
+    MessageName,
+    ExceptionDetails,
+    MessageBlock
+FROM dbo.PluginTraceLogBase
+WHERE CreatedOn >= '20261214'
+AND ExceptionDetails LIKE '%non-emailable%'
 ORDER BY CreatedOn DESC;
