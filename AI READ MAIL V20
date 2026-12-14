@@ -1,16 +1,16 @@
 SELECT
     T.gen_takbulimId,
-    T.gen_contactid,
-    T.gen_accountid,
-    C.ContactId,
-    C.FullName,
-    C.EMailAddress1,
-    C.EMailAddress2,
-    C.DoNotEmail,
-    C.DoNotBulkEmail,
-    C.StateCode
+    A.AccountId,
+    A.Name,
+    A.EMailAddress1,
+    A.EMailAddress2,
+    A.EMailAddress3,
+    A.DoNotEmail,
+    A.DoNotBulkEmail,
+    A.StateCode,
+    A.PrimaryContactId
 FROM dbo.gen_takbulim T
-LEFT JOIN dbo.Contact C
-    ON C.ContactId = T.gen_contactid
+LEFT JOIN dbo.Account A
+    ON A.AccountId = T.gen_accountid
 WHERE T.gen_takbulimId =
 '678989e1-44b2-f111-819d-000c299666b1';
