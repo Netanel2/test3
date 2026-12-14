@@ -1,5 +1,16 @@
 SELECT
-    name AS ColumnName
-FROM sys.columns
-WHERE object_id = OBJECT_ID('dbo.gen_takbulim')
-AND system_type_id = 36;
+    T.gen_takbulimId,
+    T.gen_contactid,
+    T.gen_accountid,
+    C.ContactId,
+    C.FullName,
+    C.EMailAddress1,
+    C.EMailAddress2,
+    C.DoNotEmail,
+    C.DoNotBulkEmail,
+    C.StateCode
+FROM dbo.gen_takbulim T
+LEFT JOIN dbo.Contact C
+    ON C.ContactId = T.gen_contactid
+WHERE T.gen_takbulimId =
+'678989e1-44b2-f111-819d-000c299666b1';
