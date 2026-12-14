@@ -1,25 +1,34 @@
 SELECT
-    name AS ColumnName
-FROM sys.columns
-WHERE object_id = OBJECT_ID('dbo.gen_accountcontact')
-AND (
-       name LIKE '%mail%'
-    OR name LIKE '%account%'
-    OR name LIKE '%contact%'
-    OR name LIKE '%state%'
-    OR name LIKE '%status%'
-)
-ORDER BY name;
-
-
-SELECT
     AP.PartyId,
+    AC.gen_accountIdName AS AccountName,
     AP.AddressUsed AS PreviousEmail,
-    AC.*
+    AC.gen_email AS CurrentEmail,
+    AC.statecode,
+    AC.statuscode,
+    CASE
+        WHEN AC.gen_accountcontactId IS NULL
+            THEN 'CONTACT NOT FOUND'
+        WHEN NULLIF(LTRIM(RTRIM(AC.gen_email)), '') IS NULL
+            THEN 'MISSING EMAIL'
+        WHEN AC.statecode = 1
+            THEN 'INACTIVE CONTACT'
+        WHEN AC.gen_email NOT LIKE '%_@_%._%'
+            THEN 'POSSIBLE INVALID EMAIL'
+        WHEN AP.AddressUsed <> AC.gen_email
+            THEN 'EMAIL CHANGED'
+        ELSE 'OK'
+    END AS CheckResult
 FROM dbo.ActivityParty AP
 LEFT JOIN dbo.gen_accountcontact AC
     ON AC.gen_accountcontactId = AP.PartyId
 WHERE AP.ActivityId =
-'EBD75E32-6CC5-F111-819D-000C299666B1'
+    'EBD75E32-6CC5-F111-819D-000C299666B1'
 AND AP.PartyObjectTypeCode = 10221
-AND AP.ParticipationTypeMask IN (2,3,4);
+AND AP.ParticipationTypeMask IN (2,3,4)
+ORDER BY
+    CASE
+        WHEN AC.gen_accountcontactId IS NULL THEN 0
+        WHEN NULLIF(LTRIM(RTRIM(AC.gen_email)), '') IS NULL THEN 1
+        WHEN AC.statecode = 1 THEN 2
+        ELSE 3
+    END;
