@@ -1,14 +1,5 @@
 SELECT
-    PartyId,
-    PartyObjectTypeCode,
-    AddressUsed,
-    CASE ParticipationTypeMask
-        WHEN 1 THEN 'Sender'
-        WHEN 2 THEN 'Recipient'
-        WHEN 3 THEN 'CC'
-        WHEN 4 THEN 'BCC'
-    END AS PartyType
-FROM dbo.ActivityParty
-WHERE ActivityId =
-'EBD75E32-6CC5-F111-819D-000C299666B1'
-AND ParticipationTypeMask IN (1,2,3,4);
+    Name,
+    ObjectTypeCode
+FROM dbo.EntityView
+WHERE ObjectTypeCode = 10221;
