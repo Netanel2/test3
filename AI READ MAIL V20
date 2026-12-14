@@ -1,5 +1,9 @@
 SELECT
+    QueueId,
     Name,
-    ObjectTypeCode
-FROM dbo.EntityView
-WHERE ObjectTypeCode = 10221;
+    EMailAddress,
+    StateCode,
+    StatusCode
+FROM dbo.Queue
+WHERE QueueId =
+'ED7E059B-2054-E711-80DD-000C299666B1';
