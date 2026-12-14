@@ -1,9 +1,25 @@
 SELECT
-    QueueId,
-    Name,
-    EMailAddress,
-    StateCode,
-    StatusCode
-FROM dbo.Queue
-WHERE QueueId =
-'ED7E059B-2054-E711-80DD-000C299666B1';
+    name AS ColumnName
+FROM sys.columns
+WHERE object_id = OBJECT_ID('dbo.gen_accountcontact')
+AND (
+       name LIKE '%mail%'
+    OR name LIKE '%account%'
+    OR name LIKE '%contact%'
+    OR name LIKE '%state%'
+    OR name LIKE '%status%'
+)
+ORDER BY name;
+
+
+SELECT
+    AP.PartyId,
+    AP.AddressUsed AS PreviousEmail,
+    AC.*
+FROM dbo.ActivityParty AP
+LEFT JOIN dbo.gen_accountcontact AC
+    ON AC.gen_accountcontactId = AP.PartyId
+WHERE AP.ActivityId =
+'EBD75E32-6CC5-F111-819D-000C299666B1'
+AND AP.PartyObjectTypeCode = 10221
+AND AP.ParticipationTypeMask IN (2,3,4);
