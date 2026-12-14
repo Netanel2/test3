@@ -1,7 +1,5 @@
-SELECT TOP (10)
-    ActivityId,
-    CreatedOn,
-    StatusCode
-FROM dbo.Email WITH (NOLOCK)
-WHERE RegardingObjectId =
-'678989e1-44b2-f111-819d-000c299666b1';
+SELECT
+    name AS ColumnName
+FROM sys.columns
+WHERE object_id = OBJECT_ID('dbo.gen_takbulim')
+AND system_type_id = 36;
