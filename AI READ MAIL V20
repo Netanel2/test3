@@ -1,16 +1,24 @@
 SELECT
-    gen_takbulimId,
-    gen_timeout,
-    gen_workflowtimeout,
-    gen_history,
-    gen_Status,
-    gen_mailingstatus,
-    gen_statusTreatmentServiceAndEmployers,
-    gen_treatmentdepartment,
-    gen_agentsid,
-    gen_agencieid,
-    gen_owneridentificationtakbul,
-    ModifiedByName
-FROM dbo.gen_takbulim
-WHERE gen_takbulimId =
-'678989e1-44b2-f111-819d-000c299666b1';
+    E.ActivityId,
+    E.CreatedOn,
+    E.StatusCode,
+    AP.PartyId,
+    AP.PartyObjectTypeCode,
+    CASE AP.ParticipationTypeMask
+        WHEN 1 THEN 'Sender'
+        WHEN 2 THEN 'To'
+        WHEN 3 THEN 'CC'
+        WHEN 4 THEN 'BCC'
+    END AS PartyType,
+    CASE
+        WHEN NULLIF(LTRIM(RTRIM(AP.AddressUsed)), '') IS NULL
+        THEN 'Missing Email'
+        ELSE 'Email Exists'
+    END AS EmailCheck
+FROM dbo.FilteredEmail E
+INNER JOIN dbo.FilteredActivityParty AP
+    ON E.ActivityId = AP.ActivityId
+WHERE E.RegardingObjectId =
+    '678989e1-44b2-f111-819d-000c299666b1'
+AND AP.ParticipationTypeMask IN (1,2,3,4)
+ORDER BY E.CreatedOn DESC;
