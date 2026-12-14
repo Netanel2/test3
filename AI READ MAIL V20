@@ -1,16 +1,14 @@
 SELECT
-    T.gen_takbulimId,
-    A.AccountId,
-    A.Name,
-    A.EMailAddress1,
-    A.EMailAddress2,
-    A.EMailAddress3,
-    A.DoNotEmail,
-    A.DoNotBulkEmail,
-    A.StateCode,
-    A.PrimaryContactId
-FROM dbo.gen_takbulim T
-LEFT JOIN dbo.Account A
-    ON A.AccountId = T.gen_accountid
-WHERE T.gen_takbulimId =
-'678989e1-44b2-f111-819d-000c299666b1';
+    PartyId,
+    PartyObjectTypeCode,
+    AddressUsed,
+    CASE ParticipationTypeMask
+        WHEN 1 THEN 'Sender'
+        WHEN 2 THEN 'Recipient'
+        WHEN 3 THEN 'CC'
+        WHEN 4 THEN 'BCC'
+    END AS PartyType
+FROM dbo.ActivityParty
+WHERE ActivityId =
+'EBD75E32-6CC5-F111-819D-000C299666B1'
+AND ParticipationTypeMask IN (1,2,3,4);
