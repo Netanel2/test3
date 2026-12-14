@@ -1,23 +1,10 @@
 SELECT
     AP.PartyId,
-    AC.gen_accountIdName AS AccountName,
+    AC.gen_accountIdName,
     AP.AddressUsed AS PreviousEmail,
     AC.gen_email AS CurrentEmail,
     AC.statecode,
-    AC.statuscode,
-    CASE
-        WHEN AC.gen_accountcontactId IS NULL
-            THEN 'CONTACT NOT FOUND'
-        WHEN NULLIF(LTRIM(RTRIM(AC.gen_email)), '') IS NULL
-            THEN 'MISSING EMAIL'
-        WHEN AC.statecode = 1
-            THEN 'INACTIVE CONTACT'
-        WHEN AC.gen_email NOT LIKE '%_@_%._%'
-            THEN 'POSSIBLE INVALID EMAIL'
-        WHEN AP.AddressUsed <> AC.gen_email
-            THEN 'EMAIL CHANGED'
-        ELSE 'OK'
-    END AS CheckResult
+    AC.statuscode
 FROM dbo.ActivityParty AP
 LEFT JOIN dbo.gen_accountcontact AC
     ON AC.gen_accountcontactId = AP.PartyId
@@ -25,10 +12,10 @@ WHERE AP.ActivityId =
     'EBD75E32-6CC5-F111-819D-000C299666B1'
 AND AP.PartyObjectTypeCode = 10221
 AND AP.ParticipationTypeMask IN (2,3,4)
-ORDER BY
-    CASE
-        WHEN AC.gen_accountcontactId IS NULL THEN 0
-        WHEN NULLIF(LTRIM(RTRIM(AC.gen_email)), '') IS NULL THEN 1
-        WHEN AC.statecode = 1 THEN 2
-        ELSE 3
-    END;
+AND (
+       AC.gen_accountcontactId IS NULL
+    OR NULLIF(LTRIM(RTRIM(AC.gen_email)), '') IS NULL
+    OR AC.statecode <> 0
+    OR AC.gen_email NOT LIKE '%_@_%._%'
+    OR ISNULL(AP.AddressUsed, '') <> ISNULL(AC.gen_email, '')
+);
