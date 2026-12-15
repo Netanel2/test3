@@ -1,7 +1,13 @@
 
+#region Help: Introduction to the script task
+// SSIS Gemini AI Processor
+// Compatible with C# 7.3
+#endregion
+
 #region Namespaces
 using System;
 using System.Data;
+using System.IO;
 using System.Net;
 using System.Text;
 using System.Collections;
@@ -25,60 +31,159 @@ namespace ST_30baf1cf8b324b789564c39458be8279
                     Dts.Variables["User::InputData"].Value);
 
                 string model = Convert.ToString(
-                    Dts.Variables["User::GeminiModel"].Value);
+                    Dts.Variables["User::GeminiModel"].Value).Trim();
 
                 bool mock = Convert.ToBoolean(
                     Dts.Variables["User::UseMock"].Value);
 
-                string result = "";
+                string result;
 
-                // Validate synthetic demo data
+                // Validate demo data
                 if (input != "DEMO-001;Count=7;Threshold=5")
                 {
-                    throw new Exception(
-                        "Demo data required");
+                    throw new Exception("Invalid demo data");
                 }
 
-                // MOCK MODE
                 if (mock)
                 {
                     result =
                         "DEMO-001\r\n" +
                         "Count: 7\r\n" +
                         "Threshold: 5\r\n" +
-                        "Status: ALERT\r\n" +
-                        "Count exceeds threshold by 2.";
+                        "Status: ALERT";
                 }
                 else
                 {
                     // Read sensitive API key
-                    string apiKey = Convert.ToString(
-                        Dts.Variables["$Package::GeminiKey"]
-                        .GetSensitiveValue()).Trim();
+                    object keyValue = Dts.Variables[
+                        "$Package::GeminiKey"].GetSensitiveValue();
+
+                    string apiKey = Convert.ToString(keyValue);
+
+                    apiKey = apiKey.Trim();
 
                     if (string.IsNullOrWhiteSpace(apiKey))
                     {
-                        throw new Exception(
-                            "Missing Gemini API Key");
+                        throw new Exception("API key is empty");
                     }
 
                     if (string.IsNullOrWhiteSpace(model))
                     {
-                        throw new Exception(
-                            "Missing Gemini Model");
+                        throw new Exception("Model is empty");
                     }
 
-                    result = AnalyzeDemo(
-                        input, model, apiKey);
+                    if (model.StartsWith("models/"))
+                    {
+                        model = model.Substring(7);
+                    }
+
+                    ServicePointManager.SecurityProtocol =
+                        SecurityProtocolType.Tls12;
+
+                    JavaScriptSerializer json =
+                        new JavaScriptSerializer();
+
+                    var request = new
+                    {
+                        contents = new[]
+                        {
+                            new
+                            {
+                                parts = new[]
+                                {
+                                    new
+                                    {
+                                        text =
+                                            "Analyze this synthetic demo " +
+                                            "and explain in Hebrew: " +
+                                            input
+                                    }
+                                }
+                            }
+                        }
+                    };
+
+                    string url =
+                        "https://generativelanguage.googleapis.com" +
+                        "/v1beta/models/" +
+                        Uri.EscapeDataString(model) +
+                        ":generateContent";
+
+                    using (WebClient client = new WebClient())
+                    {
+                        client.Encoding = Encoding.UTF8;
+
+                        client.Headers["Content-Type"] =
+                            "application/json";
+
+                        client.Headers["x-goog-api-key"] =
+                            apiKey;
+
+                        string response = client.UploadString(
+                            url,
+                            "POST",
+                            json.Serialize(request));
+
+                        var root = json.Deserialize<
+                            Dictionary<string, object>>(response);
+
+                        if (!root.ContainsKey("candidates"))
+                        {
+                            throw new Exception("No AI candidates");
+                        }
+
+                        IList candidates =
+                            (IList)root["candidates"];
+
+                        if (candidates.Count == 0)
+                        {
+                            throw new Exception("Empty candidates");
+                        }
+
+                        var candidate =
+                            (Dictionary<string, object>)
+                            candidates[0];
+
+                        if (!candidate.ContainsKey("content"))
+                        {
+                            throw new Exception("No AI content");
+                        }
+
+                        var content =
+                            (Dictionary<string, object>)
+                            candidate["content"];
+
+                        IList parts = (IList)content["parts"];
+
+                        StringBuilder sb = new StringBuilder();
+
+                        foreach (object item in parts)
+                        {
+                            var part =
+                                (Dictionary<string, object>)item;
+
+                            if (part.ContainsKey("thought") &&
+                                Convert.ToBoolean(part["thought"]))
+                            {
+                                continue;
+                            }
+
+                            if (part.ContainsKey("text"))
+                            {
+                                sb.AppendLine(
+                                    Convert.ToString(part["text"]));
+                            }
+                        }
+
+                        result = sb.ToString().Trim();
+                    }
                 }
 
                 if (string.IsNullOrWhiteSpace(result))
                 {
-                    throw new Exception(
-                        "Empty AI result");
+                    throw new Exception("Empty AI result");
                 }
 
-                // Save AI response to SSIS variable
                 Dts.Variables["User::AIResult"].Value =
                     result;
 
@@ -94,16 +199,52 @@ namespace ST_30baf1cf8b324b789564c39458be8279
 
                 if (response != null)
                 {
-                    message =
-                        "HTTP " +
+                    message = "HTTP " +
                         ((int)response.StatusCode).ToString();
 
-                    response.Close();
+                    try
+                    {
+                        using (StreamReader reader =
+                            new StreamReader(
+                                response.GetResponseStream()))
+                        {
+                            string details = reader.ReadToEnd();
+
+                            string[] reasons = new string[]
+                            {
+                                "API_KEY_INVALID",
+                                "ACCESS_TOKEN_TYPE_UNSUPPORTED",
+                                "UNAUTHENTICATED",
+                                "PERMISSION_DENIED",
+                                "SERVICE_DISABLED",
+                                "RESOURCE_EXHAUSTED"
+                            };
+
+                            foreach (string reason in reasons)
+                            {
+                                if (details.Contains(reason))
+                                {
+                                    message += " | " + reason;
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Keep HTTP status if details are unavailable
+                    }
+                    finally
+                    {
+                        response.Close();
+                    }
                 }
 
                 Dts.Events.FireError(
-                    0, "Gemini AI",
-                    message, "", 0);
+                    0,
+                    "Gemini AI",
+                    message,
+                    "",
+                    0);
 
                 Dts.TaskResult =
                     (int)ScriptResults.Failure;
@@ -111,136 +252,22 @@ namespace ST_30baf1cf8b324b789564c39458be8279
             catch (Exception ex)
             {
                 Dts.Events.FireError(
-                    0, "Gemini AI",
-                    ex.Message, "", 0);
+                    0,
+                    "Gemini AI",
+                    ex.GetType().Name,
+                    "",
+                    0);
 
                 Dts.TaskResult =
                     (int)ScriptResults.Failure;
             }
         }
 
-        private string AnalyzeDemo(
-            string input,
-            string model,
-            string apiKey)
-        {
-            ServicePointManager.SecurityProtocol =
-                SecurityProtocolType.Tls12;
-
-            JavaScriptSerializer json =
-                new JavaScriptSerializer();
-
-            var request = new
-            {
-                contents = new[]
-                {
-                    new
-                    {
-                        parts = new[]
-                        {
-                            new
-                            {
-                                text =
-                                    "Analyze this synthetic demo. " +
-                                    "Explain in Hebrew if there " +
-                                    "is an alert: " + input
-                            }
-                        }
-                    }
-                }
-            };
-
-            string url =
-                "https://generativelanguage.googleapis.com" +
-                "/v1beta/models/" +
-                Uri.EscapeDataString(model.Trim()) +
-                ":generateContent";
-
-            using (WebClient client = new WebClient())
-            {
-                client.Encoding = Encoding.UTF8;
-
-                client.Headers["Content-Type"] =
-                    "application/json";
-
-                client.Headers["x-goog-api-key"] =
-                    apiKey;
-
-                string response = client.UploadString(
-                    url,
-                    "POST",
-                    json.Serialize(request));
-
-                var root = json.Deserialize<
-                    Dictionary<string, object>>(response);
-
-                if (!root.ContainsKey("candidates"))
-                {
-                    throw new Exception(
-                        "No Gemini candidates");
-                }
-
-                IList candidates =
-                    (IList)root["candidates"];
-
-                if (candidates.Count == 0)
-                {
-                    throw new Exception(
-                        "No Gemini candidates");
-                }
-
-                var candidate =
-                    (Dictionary<string, object>)
-                    candidates[0];
-
-                if (!candidate.ContainsKey("content"))
-                {
-                    throw new Exception(
-                        "No Gemini content");
-                }
-
-                var content =
-                    (Dictionary<string, object>)
-                    candidate["content"];
-
-                IList parts =
-                    (IList)content["parts"];
-
-                StringBuilder sb =
-                    new StringBuilder();
-
-                foreach (object item in parts)
-                {
-                    var part =
-                        (Dictionary<string, object>)item;
-
-                    if (part.ContainsKey("thought") &&
-                        Convert.ToBoolean(part["thought"]))
-                    {
-                        continue;
-                    }
-
-                    if (part.ContainsKey("text"))
-                    {
-                        sb.AppendLine(
-                            Convert.ToString(part["text"]));
-                    }
-                }
-
-                return sb.ToString().Trim();
-            }
-        }
-
         #region ScriptResults declaration
         enum ScriptResults
         {
-            Success =
-                Microsoft.SqlServer.Dts.Runtime
-                .DTSExecResult.Success,
-
-            Failure =
-                Microsoft.SqlServer.Dts.Runtime
-                .DTSExecResult.Failure
+            Success = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Success,
+            Failure = Microsoft.SqlServer.Dts.Runtime.DTSExecResult.Failure
         };
         #endregion
     }
