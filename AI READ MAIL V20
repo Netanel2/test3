@@ -5,24 +5,36 @@ AQ.Ab8RN6JhT_1rGvGiS7e4AdgoTTuGmHU16Q8XDX3cmCXoINU_dw חדש
 v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
 
 
+SELECT 
+    gen_name, 
+    gen_contactid, 
+    gen_accountid, 
+	gen_currentstate,
+    gen_unifiedcustomerpreservationid
 
-SELECT CAST(
-    CONCAT(
-        'DEMO-001;Count=',
-        COUNT(*),
-        ';Threshold=5'
-    ) AS NVARCHAR(4000)
-) AS InputData
-FROM (
-    VALUES (1),(2),(3),(4),(5),(6),(7)
-) AS DemoRows(ID);
+FROM 
+    gen_unifiedcustomerpreservation
 
+WHERE 
+    ownerid IS NOT NULL
+    AND gen_preservationtypecode = 1
+    AND gen_preservationlastdate IS NULL
+	AND gen_unifiedcustomerpreservationid IN (
+	
+'62770F0B-54C4-4FCA-BE34-AE6C28591767',
+'9BE53F17-D843-4837-85F3-DF5C44F52825',
+'D719E0AB-4B84-48F2-B071-90E04221FBB4',
+'6368F662-5566-450C-BBE0-B9A1FB9F06F8',
+'1A8B19F8-5BE2-41CE-B4F7-95BC014EE94F',
+'6DF79E9F-2E3F-44F8-BC57-750A29B31742',
+'B1090608-A4BE-4E9E-ABDF-94D046CFD83F',
+'8DC88E11-FEB2-485B-906D-58F898C8E4C0',
+'609044EC-B552-4FAF-ADF7-AB316869A23E',
+'091F8DAB-C344-4550-85E8-58998901E61F',
+'C02A9DFC-0CDC-41EB-BEC7-64BA4C1D6D89',
+'07A18EFD-E7F9-4808-871F-3DACFA790130'
+)
 
+ORDER BY 
+    gen_name ASC;
 
-SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" starting.
-Error: 0x0 at Script Task, Gemini Interactions Demo: Interactions HTTP 401
-Error: 0x6 at Script Task: The script returned a failure result.
-Task failed: Script Task
-Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (2) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
-SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" finished: Failure.
-The program '[49044] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
