@@ -1,3 +1,16 @@
 AQ.Ab8RN6LzBz_IkwsStx4rbvQBpc6aBzdJ7jPH8mkTsg1kWc3hEQ
 
 v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
+
+
+
+SELECT CAST(
+    CONCAT(
+        'DEMO-001;Count=',
+        COUNT(*),
+        ';Threshold=5'
+    ) AS NVARCHAR(4000)
+) AS InputData
+FROM (
+    VALUES (1),(2),(3),(4),(5),(6),(7)
+) AS DemoRows(ID);
