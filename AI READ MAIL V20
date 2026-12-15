@@ -13,6 +13,11 @@ QueryResults	Object
 
 
 
+בלשונית Result Set נגדיר:
+Result Name	Variable Name
+0	User::QueryResults
+
+
 SELECT 
     gen_name, 
     gen_contactid, 
