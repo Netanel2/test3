@@ -5,7 +5,14 @@ AQ.Ab8RN6JhT_1rGvGiS7e4AdgoTTuGmHU16Q8XDX3cmCXoINU_dw חדש
 v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
 
 
+2. חפש בשורה 242 את הקוד הבא:
+string desktop = "//psrs/BankFiles/Support/AdminReport";
 
+
+3. החלף אותו בשלוש השורות הבאות:
+string desktop = "//psrs/BankFiles/Support/AdminReport";
+desktop = Path.Combine(desktop, DateTime.Now.ToString("yyyy-MM-dd"));
+Directory.CreateDirectory(desktop);
 
 
 1. תיכנס לרכיב השני – Script Task
