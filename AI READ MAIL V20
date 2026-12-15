@@ -5,11 +5,94 @@ AQ.Ab8RN6JhT_1rGvGiS7e4AdgoTTuGmHU16Q8XDX3cmCXoINU_dw חדש
 v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
 
 
-SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" starting.
-Error: 0x0 at Script Task, Gemini Interactions Demo: Synthetic demo only
-Error: 0x6 at Script Task: The script returned a failure result.
-Task failed: Script Task
-Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (2) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
-SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" finished: Failure.
-The program '[46660] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
 
+
+
+1. תיכנס לרכיב השני – Script Task
+תשנה את הגדרות המשתנים:
+
+ReadOnlyVariables:
+User::QueryResults
+
+
+ReadWriteVariables:
+User::AIResult
+
+
+
+
+
+
+
+#region Namespaces
+using System;
+using System.Data;
+using System.Data.OleDb;
+using System.Text;
+using Microsoft.SqlServer.Dts.Runtime;
+using System.Windows.Forms;
+#endregion
+
+namespace ST_30baf1cf8b324b789564c39458be8279
+{
+    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
+    public partial class ScriptMain :
+        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
+    {
+        public void Main()
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+
+                using (OleDbDataAdapter adapter =
+                    new OleDbDataAdapter())
+                {
+                    adapter.Fill(
+                        dt,
+                        Dts.Variables[
+                            "User::QueryResults"].Value);
+                }
+
+                StringBuilder sb = new StringBuilder();
+
+                sb.AppendLine("QSQL TEST - LOCAL VALIDATION");
+                sb.AppendLine("Date: " +
+                    DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
+
+                sb.AppendLine("Rows: " + dt.Rows.Count);
+                sb.AppendLine("Columns: " + dt.Columns.Count);
+
+                if (dt.Rows.Count == 0)
+                {
+                    sb.AppendLine("No records found");
+                }
+                else
+                {
+                    sb.AppendLine("Status: SUCCESS");
+                }
+
+                Dts.Variables["User::AIResult"].Value =
+                    sb.ToString();
+
+                Dts.TaskResult = (int)ScriptResults.Success;
+            }
+            catch (Exception ex)
+            {
+                Dts.Events.FireError(
+                    0, "Read Query Results",
+                    ex.Message, "", 0);
+
+                Dts.TaskResult = (int)ScriptResults.Failure;
+            }
+        }
+
+        #region ScriptResults declaration
+        enum ScriptResults
+        {
+            Success = DTSExecResult.Success,
+            Failure = DTSExecResult.Failure
+        };
+        #endregion
+    }
+}
