@@ -1,112 +1,223 @@
-AQ.Ab8RN6LzBz_IkwsStx4rbvQBpc6aBzdJ7jPH8mkTsg1kWc3hEQ SUPPORT CHAT
-
-AQ.Ab8RN6JhT_1rGvGiS7e4AdgoTTuGmHU16Q8XDX3cmCXoINU_dw חדש
-
-v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
-
-
-2. חפש בשורה 242 את הקוד הבא:
-string desktop = "//psrs/BankFiles/Support/AdminReport";
-
-
-3. החלף אותו בשלוש השורות הבאות:
-string desktop = "//psrs/BankFiles/Support/AdminReport";
-desktop = Path.Combine(desktop, DateTime.Now.ToString("yyyy-MM-dd"));
-Directory.CreateDirectory(desktop);
+1.	להסיר עמודות ריקות בשם: 
+טאב 03 למחוק את gen_name
+טאב 05 למחוק את gen_customeraccountid וגם את	gen_automatedincident
+טאב 06 למחוק את gen_fundnumber
+טאב 07 למחוק את gen_agencynameName	gen_agentnameName
+טאב 08 למחוק את Gen_agentnameName	Gen_agencynameName
+ובאטב 08 להוסיף לשאילתה את להוסיף את השדה מזהה של הרשומה gen_manualagentmanagementfeetotalID
+טאב 11 למחוק את Gen_name
 
 
-1. תיכנס לרכיב השני – Script Task
-תשנה את הגדרות המשתנים:
-
-ReadOnlyVariables:
-User::QueryResults
-
-
-ReadWriteVariables:
-User::AIResult
+3.	 איפה שכתבנו לא היו נתונים בטווח התאריכים שנבחר								
+ לנסות להוסיף את השאילתה במידה ואין תוצאות לשליפה
+4.	להוסיף שליחת מייל בסיום עם נתיב הקובץ  - \\psrs\BankFiles\Support\AdminReport
+5.	להוסיף בדיקה\גיליון של שדות ריקים
+6.	להוסיף שניות לשם קובץ
 
 
+קוד VBA לגיליון שדות ריקים
 
+Sub ExportEmptyCellsReport()
 
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Dim ReportWs As Worksheet
+    Dim rng As Range
+    Dim cell As Range
+    Dim LastCell As Range
 
+    Dim LastRow As Long
+    Dim LastCol As Long
+    Dim ReportRow As Long
+    Dim TotalEmpty As Long
+    Dim SheetsScanned As Long
+    Dim ReportName As String
 
-#region Namespaces
-using System;
-using System.Data;
-using System.Data.OleDb;
-using System.Text;
-using Microsoft.SqlServer.Dts.Runtime;
-#endregion
+    On Error GoTo ErrorHandler
 
-namespace ST_30baf1cf8b324b789564c39458be8279
-{
-    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
-    public partial class ScriptMain :
-        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
-    {
-        public void Main()
-        {
-            try
-            {
-                DataTable dt = new DataTable();
+    Set wb = ActiveWorkbook
 
-                using (OleDbDataAdapter adapter =
-                    new OleDbDataAdapter())
-                {
-                    adapter.Fill(dt,
-                        Dts.Variables["User::QueryResults"].Value);
-                }
+    ' Create unique report sheet name
+    ReportName = "Empty_" & Format(Now, "yyyymmdd_HHmmss")
 
-                StringBuilder sb = new StringBuilder();
+    Application.ScreenUpdating = False
 
-                for (int i = 0; i < dt.Columns.Count; i++)
-                {
-                    if (i > 0)
-                        sb.Append("\t");
+    ' Create report sheet
+    Set ReportWs = wb.Worksheets.Add( _
+        After:=wb.Worksheets(wb.Worksheets.Count))
 
-                    sb.Append(dt.Columns[i].ColumnName);
-                }
+    ReportWs.Name = ReportName
 
-                sb.AppendLine();
+    ' Report headers
+    ReportWs.Range("A1:F1").Value = Array( _
+        "ID", _
+        "Sheet Name", _
+        "Column Name", _
+        "Row Number", _
+        "Cell Address", _
+        "Status")
 
-                foreach (DataRow row in dt.Rows)
-                {
-                    for (int i = 0; i < dt.Columns.Count; i++)
-                    {
-                        if (i > 0)
-                            sb.Append("\t");
+    ReportRow = 2
+    TotalEmpty = 0
+    SheetsScanned = 0
 
-                        sb.Append(row.IsNull(i)
-                            ? "NULL"
-                            : Convert.ToString(row[i]));
-                    }
+    ' Scan all worksheets
+    For Each ws In wb.Worksheets
 
-                    sb.AppendLine();
-                }
+        ' Skip generated report sheets
+        If Left(ws.Name, 6) <> "Empty_" Then
 
-                Dts.Variables["User::AIResult"].Value =
-                    sb.ToString();
+            SheetsScanned = SheetsScanned + 1
 
-                Dts.TaskResult =
-                    (int)ScriptResults.Success;
-            }
-            catch (Exception ex)
-            {
-                Dts.Events.FireError(
-                    0, "Export SQL Results",
-                    ex.Message, "", 0);
+            Set LastCell = Nothing
 
-                Dts.TaskResult =
-                    (int)ScriptResults.Failure;
-            }
-        }
+            Set LastCell = ws.Cells.Find( _
+                What:="*", _
+                LookIn:=xlFormulas, _
+                LookAt:=xlPart, _
+                SearchOrder:=xlByRows, _
+                SearchDirection:=xlPrevious, _
+                SearchFormat:=False)
 
-        #region ScriptResults declaration
-        enum ScriptResults
-        {
-            Success = DTSExecResult.Success,
-            Failure = DTSExecResult.Failure
-        };
-        #endregion
-    }
-}
+            If Not LastCell Is Nothing Then
+
+                LastRow = LastCell.Row
+
+                LastCol = ws.Cells.Find( _
+                    What:="*", _
+                    LookIn:=xlFormulas, _
+                    LookAt:=xlPart, _
+                    SearchOrder:=xlByColumns, _
+                    SearchDirection:=xlPrevious, _
+                    SearchFormat:=False).Column
+
+                ' Skip header row
+                If LastRow >= 2 Then
+
+                    Set rng = ws.Range( _
+                       ws.Cells(2, 1), _
+                        ws.Cells(LastRow, LastCol))
+
+                    For Each cell In rng
+
+                        If Not IsError(cell.Value2) Then
+
+                            If Len(Trim(CStr(cell.Value2))) = 0 Then
+
+                                If ReportRow > ReportWs.Rows.Count Then
+                                    Err.Raise vbObjectError + 1, , _
+                                        "Excel report row limit reached."
+                                End If
+
+                                TotalEmpty = TotalEmpty + 1
+
+                                ReportWs.Cells(ReportRow, 1).Value = _
+                                    TotalEmpty
+
+                                ReportWs.Cells(ReportRow, 2).Value = _
+                                    ws.Name
+
+                                ReportWs.Cells(ReportRow, 3).Value = _
+                                    ws.Cells(1, cell.Column).Value
+
+                                ReportWs.Cells(ReportRow, 4).Value = _
+                                    cell.Row
+
+                                ReportWs.Cells(ReportRow, 5).Value = _
+                                    cell.Address(False, False)
+
+                                ReportWs.Cells(ReportRow, 6).Value = _
+                                    "EMPTY"
+
+                                ' Link to original cell
+                                ReportWs.Hyperlinks.Add _
+                                    Anchor:=ReportWs.Cells(ReportRow, 5), _
+                                    Address:="", _
+                                    SubAddress:="'" & _
+                                        Replace(ws.Name, "'", "''") & _
+                                        "'!" & _
+                                        cell.Address, _
+                                    TextToDisplay:= _
+                                        cell.Address(False, False)
+
+                                ReportRow = ReportRow + 1
+
+                            End If
+
+                        End If
+
+                    Next cell
+
+                End If
+
+            End If
+
+        End If
+
+    Next ws
+
+    ' Format report
+    With ReportWs
+
+        With .Range("A1:F1")
+            .Font.Bold = True
+            .Font.Color = RGB(255, 255, 255)
+            .Interior.Color = RGB(33, 115, 70)
+            .HorizontalAlignment = xlCenter
+        End With
+
+        With .Range("A1:F" & ReportRow - 1)
+            .Borders.LineStyle = xlContinuous
+            .Borders.Color = RGB(210, 210, 210)
+            .AutoFilter
+        End With
+
+        .Columns("A:F").AutoFit
+        .Columns("A").HorizontalAlignment = xlCenter
+        .Columns("D:F").HorizontalAlignment = xlCenter
+
+        If TotalEmpty > 0 Then
+            .Range("F2:F" & ReportRow - 1).Font.Color = _
+                RGB(192, 0, 0)
+        End If
+
+        ' Summary
+        .Range("H1").Value = "Scan Summary"
+        .Range("H2").Value = "Sheets scanned"
+        .Range("I2").Value = SheetsScanned
+        .Range("H3").Value = "Total empty cells"
+        .Range("I3").Value = TotalEmpty
+        .Range("H4").Value = "Scan date"
+        .Range("I4").Value = Now
+
+        .Range("I4").NumberFormat = "dd/mm/yyyy hh:mm:ss"
+        .Range("H1:I1").Font.Bold = True
+        .Range("H2:H4").Font.Bold = True
+        .Columns("H:I").AutoFit
+
+        .Activate
+
+    End With
+
+    ActiveWindow.FreezePanes = False
+    ReportWs.Range("A2").Select
+    ActiveWindow.FreezePanes = True
+
+    Application.ScreenUpdating = True
+
+    MsgBox "Scan completed successfully!" & vbCrLf & _
+           "Sheets scanned: " & SheetsScanned & vbCrLf & _
+           "Total empty cells: " & TotalEmpty & vbCrLf & _
+           "Report sheet: " & ReportName, _
+           vbInformation, "Empty Cells Report"
+
+    Exit Sub
+
+ErrorHandler:
+
+    Application.ScreenUpdating = True
+
+    MsgBox "Error: " & Err.Description, _
+           vbCritical, "Empty Cells Report"
+
+End Sub
