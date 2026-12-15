@@ -23,14 +23,12 @@ User::AIResult
 
 
 
-
 #region Namespaces
 using System;
 using System.Data;
 using System.Data.OleDb;
 using System.Text;
 using Microsoft.SqlServer.Dts.Runtime;
-using System.Windows.Forms;
 #endregion
 
 namespace ST_30baf1cf8b324b789564c39458be8279
@@ -48,42 +46,51 @@ namespace ST_30baf1cf8b324b789564c39458be8279
                 using (OleDbDataAdapter adapter =
                     new OleDbDataAdapter())
                 {
-                    adapter.Fill(
-                        dt,
-                        Dts.Variables[
-                            "User::QueryResults"].Value);
+                    adapter.Fill(dt,
+                        Dts.Variables["User::QueryResults"].Value);
                 }
 
                 StringBuilder sb = new StringBuilder();
 
-                sb.AppendLine("QSQL TEST - LOCAL VALIDATION");
-                sb.AppendLine("Date: " +
-                    DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
-
-                sb.AppendLine("Rows: " + dt.Rows.Count);
-                sb.AppendLine("Columns: " + dt.Columns.Count);
-
-                if (dt.Rows.Count == 0)
+                for (int i = 0; i < dt.Columns.Count; i++)
                 {
-                    sb.AppendLine("No records found");
+                    if (i > 0)
+                        sb.Append("\t");
+
+                    sb.Append(dt.Columns[i].ColumnName);
                 }
-                else
+
+                sb.AppendLine();
+
+                foreach (DataRow row in dt.Rows)
                 {
-                    sb.AppendLine("Status: SUCCESS");
+                    for (int i = 0; i < dt.Columns.Count; i++)
+                    {
+                        if (i > 0)
+                            sb.Append("\t");
+
+                        sb.Append(row.IsNull(i)
+                            ? "NULL"
+                            : Convert.ToString(row[i]));
+                    }
+
+                    sb.AppendLine();
                 }
 
                 Dts.Variables["User::AIResult"].Value =
                     sb.ToString();
 
-                Dts.TaskResult = (int)ScriptResults.Success;
+                Dts.TaskResult =
+                    (int)ScriptResults.Success;
             }
             catch (Exception ex)
             {
                 Dts.Events.FireError(
-                    0, "Read Query Results",
+                    0, "Export SQL Results",
                     ex.Message, "", 0);
 
-                Dts.TaskResult = (int)ScriptResults.Failure;
+                Dts.TaskResult =
+                    (int)ScriptResults.Failure;
             }
         }
 
