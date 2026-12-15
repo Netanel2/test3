@@ -5,6 +5,14 @@ AQ.Ab8RN6JhT_1rGvGiS7e4AdgoTTuGmHU16Q8XDX3cmCXoINU_dw חדש
 v1_ChdUTm9nYS1UQUY2Tzd2ZElQbFlUMnFRNBIXVE5vZ2EtVEFGNk83dmRJUGxZVDJxUTQ
 
 
+
+
+בחלון Variables נצטרך להוסיף משתנה אחד בלבד:
+Name	Data Type
+QueryResults	Object
+
+
+
 SELECT 
     gen_name, 
     gen_contactid, 
