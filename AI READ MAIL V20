@@ -1,1 +1,7 @@
-AQ.Ab8RN6LoQk7N_ZeW5IkXcSYlLDhcjuAuu10rLenl6hiEx_20GA
+SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" starting.
+Error: 0x0 at Script Task, Gemini AI: HTTP 401
+Error: 0x6 at Script Task: The script returned a failure result.
+Task failed: Script Task
+Warning: 0x80019002 at Package: SSIS Warning Code DTS_W_MAXIMUMERRORCOUNTREACHED.  The Execution method succeeded, but the number of errors raised (2) reached the maximum allowed (1); resulting in failure. This occurs when the number of errors reaches the number specified in MaximumErrorCount. Change the MaximumErrorCount or fix the errors.
+SSIS package "C:\Users\netanelma\source\repos\AI_Sender\AI_Sender\Package.dtsx" finished: Failure.
+The program '[46108] DtsDebugHost.exe: DTS' has exited with code 0 (0x0).
