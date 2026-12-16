@@ -1,3 +1,2 @@
-SELECT *
-FROM [GENERIX_LOGS].[dbo].[Log]
-WHERE LogId = 15902512;
+LogId	UserName	LogLevel	LogSource	Message	StackTrace	ServerName	AdditionalInfo	CreatedOn	OrganizationName
+15902512	notauth:	Error	GeneriX.CRM.BC.MiniAutomatedJoining.BC_MiniAutomatedJoining	Custom EXCEPTION -  There is no gen_applicantidentitynumber. Record cannot be created	   at GeneriX.CRM.BC.MiniAutomatedJoining.BC_MiniAutomatedJoining.ConvertMiniAJToAutomatedJoining_Step2(StringBuilder logAsyncPostCreate)	PSYNC	NULL	2026-12-16 15:18:56.000	
