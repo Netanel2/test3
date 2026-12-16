@@ -1,5 +1,1 @@
-Accounts === null
-
-$('#customerAccounts').length
-
-$('#customerAccounts').val() === 'null'
+Array.isArray(Accounts)
