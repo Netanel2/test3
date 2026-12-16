@@ -1,14 +1,26 @@
-SELECT
-    LogId,
-    CreatedOn,
-    UserName,
-    LogLevel,
-    LogSource,
-    Message,
-    StackTrace,
-    ServerName,
-    AdditionalInfo
-FROM [GENERIX_LOGS].[dbo].[Log]
-WHERE CreatedOn >= '20261216 15:10:00'
-  AND CreatedOn <  '20261216 15:12:00'
-ORDER BY CreatedOn DESC, LogId DESC;
+LogId	CreatedOn	UserName	LogLevel	LogSource	Message	StackTrace	ServerName	AdditionalInfo
+15902491	2026-12-16 15:11:15.000	auth:ALTSHULER\IconDuct_SVC	Error	GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction	A validation error occurred.  The value of 'gen_subjectcode' on record of type 'gen_links' is outside the valid range.	   at Microsoft.Crm.Extensibility.OrganizationSdkServiceInternal.Create(Entity entity, CorrelationToken correlationToken, CallerOriginToken callerOriginToken, WebServiceType serviceType, Boolean checkAdminMode)
+   at Microsoft.Crm.Extensibility.InprocessServiceProxy.CreateCore(Entity entity)
+   at GeneriX.Crm.OnPrem2015.Operations.EntityOperations.Create(Entity entity)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateLink(Entity customer, JsonDataModel jsonDataModel, List`1 references, IOrganizationService callingUserServiceProxy)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateUpdateLinkData(List`1 links, Entity customer, String jsonData, List`1 references, PluginConfiguration pluginConfiguration, IOrganizationService callingUserServiceProxy)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.ManageDataFromOmniChanne(PluginResult& result, String jsonData, PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.UpdateGenericData(PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.PostOperation(PluginConfiguration pluginConfiguration)
+   at GeneriX.Crm.OnPrem2015.Plugins.PluginBase.RunPlugin(IServiceProvider serviceProvider)	PCRM	NULL
+15902490	2026-12-16 15:10:44.000	auth:ALTSHULER\IconDuct_SVC	Error	GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction	You should specify a parent contact or account.	   at Microsoft.Crm.Extensibility.OrganizationSdkServiceInternal.Create(Entity entity, CorrelationToken correlationToken, CallerOriginToken callerOriginToken, WebServiceType serviceType, Boolean checkAdminMode)
+   at Microsoft.Crm.Extensibility.InprocessServiceProxy.CreateCore(Entity entity)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateEntitiesRecord(Entity customer, PluginResult result, JObject entityData, IOrganizationService callingUserServiceProxy)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateOrUpdateEntities(PluginResult result, JsonDataModel jsonDataModel, List`1 records, Entity customer, List`1 links, IOrganizationService callingUserServiceProxy, JObject entity)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.ManageDataFromOmniChanne(PluginResult& result, String jsonData, PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.UpdateGenericData(PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.PostOperation(PluginConfiguration pluginConfiguration)
+   at GeneriX.Crm.OnPrem2015.Plugins.PluginBase.RunPlugin(IServiceProvider serviceProvider)	PCRM	NULL
+15902489	2026-12-16 15:10:44.000	auth:ALTSHULER\IconDuct_SVC	Error	GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction	A validation error occurred.  The value of 'gen_formreceivedby' on record of type 'incident' is outside the valid range.	   at Microsoft.Crm.Extensibility.OrganizationSdkServiceInternal.Create(Entity entity, CorrelationToken correlationToken, CallerOriginToken callerOriginToken, WebServiceType serviceType, Boolean checkAdminMode)
+   at Microsoft.Crm.Extensibility.InprocessServiceProxy.CreateCore(Entity entity)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateEntitiesRecord(Entity customer, PluginResult result, JObject entityData, IOrganizationService callingUserServiceProxy)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.CreateOrUpdateEntities(PluginResult result, JsonDataModel jsonDataModel, List`1 records, Entity customer, List`1 links, IOrganizationService callingUserServiceProxy, JObject entity)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.Actions.ManageDataFromOmniChanne(PluginResult& result, String jsonData, PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.UpdateGenericData(PluginConfiguration pluginConfiguration)
+   at GeneriX.AltGemel.UpdateDataFromOmniChannelAction.UpdateDataFromOmniChannelAction.PostOperation(PluginConfiguration pluginConfiguration)
+   at GeneriX.Crm.OnPrem2015.Plugins.PluginBase.RunPlugin(IServiceProvider serviceProvider)	PCRM	NULL
