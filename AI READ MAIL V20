@@ -1,4 +1,4 @@
-SELECT TOP (200)
+SELECT
     LogId,
     CreatedOn,
     UserName,
@@ -9,6 +9,6 @@ SELECT TOP (200)
     ServerName,
     AdditionalInfo
 FROM [GENERIX_LOGS].[dbo].[Log]
-WHERE CreatedOn >= '20261216'
-AND LogLevel IN ('Error', 'Fatal')
-ORDER BY CreatedOn DESC;
+WHERE CreatedOn >= '20261216 15:10:00'
+  AND CreatedOn <  '20261216 15:12:00'
+ORDER BY CreatedOn DESC, LogId DESC;
