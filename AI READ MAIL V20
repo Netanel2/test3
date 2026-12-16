@@ -1,2 +1,12 @@
-LogId	UserName	LogLevel	LogSource	Message	StackTrace	ServerName	AdditionalInfo	CreatedOn	OrganizationName
-15902512	notauth:	Error	GeneriX.CRM.BC.MiniAutomatedJoining.BC_MiniAutomatedJoining	Custom EXCEPTION -  There is no gen_applicantidentitynumber. Record cannot be created	   at GeneriX.CRM.BC.MiniAutomatedJoining.BC_MiniAutomatedJoining.ConvertMiniAJToAutomatedJoining_Step2(StringBuilder logAsyncPostCreate)	PSYNC	NULL	2026-12-16 15:18:56.000	
+SELECT
+    DB_NAME() AS DatabaseName,
+    s.name AS SchemaName,
+    t.name AS TableName,
+    c.name AS ColumnName
+FROM sys.tables t
+INNER JOIN sys.schemas s
+    ON t.schema_id = s.schema_id
+INNER JOIN sys.columns c
+    ON t.object_id = c.object_id
+WHERE c.name LIKE '%applicantidentitynumber%'
+ORDER BY t.name;
