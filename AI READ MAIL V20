@@ -1,11 +1,21 @@
- 
-	EXEC  msdb.dbo.sp_send_dbmail  
-					@profile_name = 'dbmail', 
-					@recipients ='netanelma@altshul.co.il',
-	                
-		@query_result_header = 1 ,--כותרות-- 
-		@body = @MAIL_BODY,
-		@subject = 'test'  , 
-    @body_format='HTML' ,
-	@importance = 'HIGH'
-END
+
+SET NOCOUNT ON;
+
+DECLARE @MAIL_BODY NVARCHAR(MAX);
+
+SET @MAIL_BODY = CONVERT(NVARCHAR(MAX), ?);
+
+SET @MAIL_BODY =
+    N'<html><body>' +
+    N'<h2>CRM Admin Audit</h2>' +
+    REPLACE(@MAIL_BODY, CHAR(13) + CHAR(10), N'<br/>') +
+    N'</body></html>';
+
+EXEC msdb.dbo.sp_send_dbmail
+    @profile_name = 'dbmail',
+    @recipients = 'netanelma@altshul.co.il',
+    @query_result_header = 1,
+    @body = @MAIL_BODY,
+    @subject = 'CRM Admin Audit - Completed',
+    @body_format = 'HTML',
+    @importance = 'HIGH';
