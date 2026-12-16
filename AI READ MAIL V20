@@ -1,20 +1,14 @@
-SELECT TOP (100)
-    LogId,
-    CreatedOn,
-    UserName,
-    LogLevel,
-    LogSource,
-    Message,
-    StackTrace,
-    ServerName,
-    AdditionalInfo
-FROM [GENERIX_LOGS].[dbo].[Log]
-WHERE CreatedOn >= DATEADD(DAY, -7, GETDATE())
-AND (
-       LogSource LIKE '%EasySend%'
-    OR Message LIKE '%EasySend%'
-    OR LogSource LIKE '%SendForm%'
-    OR Message LIKE '%join-gemel-invest2%'
-    OR AdditionalInfo LIKE '%EasySend%'
-)
-ORDER BY CreatedOn DESC;
+SELECT name
+FROM sys.databases
+WHERE name LIKE '%Easy%'
+   OR name LIKE '%Send%'
+   OR name LIKE '%Generix%'
+   OR name LIKE '%Log%'
+   OR name LIKE '%Interface%'
+ORDER BY name;
+
+SELECT
+    TABLE_SCHEMA,
+    TABLE_NAME
+FROM [GENERIX_LOGS].INFORMATION_SCHEMA.TABLES
+ORDER BY TABLE_NAME;
