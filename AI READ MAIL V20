@@ -1,7 +1,16 @@
-SELECT DB_NAME() AS CurrentDatabase;
+USE [ALTSHULER_MSCRM];
 
-SELECT name AS DatabaseName
-FROM sys.databases
-WHERE state_desc = 'ONLINE'
-AND HAS_DBACCESS(name) = 1
-ORDER BY name;
+SELECT
+    DB_NAME() AS DatabaseName,
+    s.name AS SchemaName,
+    o.name AS ObjectName,
+    o.type_desc AS ObjectType,
+    c.name AS ColumnName
+FROM sys.objects o
+INNER JOIN sys.schemas s
+    ON o.schema_id = s.schema_id
+INNER JOIN sys.columns c
+    ON o.object_id = c.object_id
+WHERE c.name LIKE '%applicantidentitynumber%'
+AND o.type IN ('U', 'V')
+ORDER BY o.name;
