@@ -1,11 +1,20 @@
-SELECT
+SELECT TOP (100)
+    LogId,
+    CreatedOn,
+    UserName,
+    LogLevel,
+    LogSource,
     Message,
-    COUNT(*) AS ErrorCount,
-    MIN(CreatedOn) AS FirstError,
-    MAX(CreatedOn) AS LastError
+    StackTrace,
+    ServerName,
+    AdditionalInfo
 FROM [GENERIX_LOGS].[dbo].[Log]
-WHERE CreatedOn >= '20261216'
-AND LogSource LIKE '%UpdateDataFromOmniChannelAction%'
-AND LogLevel = 'Error'
-GROUP BY Message
-ORDER BY ErrorCount DESC;
+WHERE CreatedOn >= DATEADD(DAY, -7, GETDATE())
+AND (
+       LogSource LIKE '%EasySend%'
+    OR Message LIKE '%EasySend%'
+    OR LogSource LIKE '%SendForm%'
+    OR Message LIKE '%join-gemel-invest2%'
+    OR AdditionalInfo LIKE '%EasySend%'
+)
+ORDER BY CreatedOn DESC;
