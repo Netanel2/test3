@@ -1,1 +1,9 @@
-Array.isArray(Accounts)
+$('#isMandatoryCustomerAccount').val()
+
+
+2. מה סוג בחירת החשבונות שהוגדר לטופס?
+$('#customerAccountSelectionType').val()
+
+
+3. האם הוגדרה בחירה של כל החשבונות?
+$('#IsAllAccountsChecked').val()
