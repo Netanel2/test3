@@ -1,8 +1,88 @@
--- CRM Audit - team name verification. Run in SSMS connected to PSQL.
-USE [ALTSHULER_MSCRM];
-SET NOCOUNT ON;
-DECLARE @DateFrom date = '20260701';
-DECLARE @DateTo date = '20260930';
+using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Data.OleDb;
+using System.IO;
+using System.IO.Packaging;
+using System.Xml;
+using System.Text;
+using System.Globalization;
+using Microsoft.SqlServer.Dts.Runtime;
+using ExcelPackage = System.IO.Packaging.Package;
+
+namespace ST_929978b898d84070bb1a2f6053b051cc
+{
+    [Microsoft.SqlServer.Dts.Tasks.ScriptTask.SSISScriptTaskEntryPointAttribute]
+    public partial class ScriptMain :
+        Microsoft.SqlServer.Dts.Tasks.ScriptTask.VSTARTScriptObjectModelBase
+    {
+        const string X = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const string CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+        static readonly string[] Names =
+        {
+            "00. \u05E8\u05E9\u05D9\u05DE\u05EA \u05D0\u05D3" +
+            "\u05DE\u05D9\u05E0\u05D9\u05DD",
+            "01. \u05D1\u05E7\u05E9\u05D5\u05EA \u05D4\u05DC" +
+            "\u05D5\u05D5\u05D0\u05D4",
+            "02. \u05D1\u05E7\u05E9\u05EA \u05D4\u05E2\u05D1" +
+            "\u05E8\u05D4",
+            "03. \u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u05E2" +
+            "\u05DE\u05DC\u05D5\u05EA \u05E6\u05D1\u05D9\u05E8\u05D4 \u05D5" +
+            "\u05D4\u05E4\u05E7\u05D3\u05D4",
+            "04. \u05D4\u05E2\u05D1\u05E8\u05D5\u05EA \u05E7" +
+            "\u05D5\u05E4\u05D4 \u05D4\u05D7\u05D5\u05E6\u05D4",
+            "05. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
+            "\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0\u05D5\u05EA",
+            "06. \u05D4\u05E6\u05D8\u05E8\u05E4\u05D5\u05D9\u05D5" +
+            "\u05EA \u05E4\u05E0\u05E1\u05D9\u05D9\u05D4",
+            "07. \u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB" +
+            "\u05DF",
+            "08. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
+            "\u05DC\u05D5\u05EA \u05D9\u05D3\u05E0\u05D9\u05D5\u05EA",
+            "09. \u05D7\u05D9\u05E9\u05D5\u05D1 \u05E2\u05DE" +
+            "\u05DC\u05D5\u05EA \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
+            "10. \u05DE\u05D9\u05E0\u05D9 \u05D4\u05E6\u05D8" +
+            "\u05E8\u05E4\u05D5\u05D9\u05D5\u05EA \u05DE\u05DE\u05D5\u05DB\u05E0" +
+            "\u05D5\u05EA",
+            "11. \u05DE\u05E4\u05E7\u05D7\u05D9\u05DD \u05DC" +
+            "\u05D7\u05D5\u05D6\u05D4 \u05E1\u05D5\u05DB\u05DF",
+            "12. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA \u05E4" +
+            "\u05E0\u05E1\u05D9\u05D4",
+            "13. \u05DE\u05E9\u05D9\u05DB\u05D5\u05EA",
+            "14. \u05E1\u05D5\u05DB\u05E0\u05D9\u05D5\u05EA",
+            "15. \u05E1\u05D5\u05DB\u05E0\u05D9\u05DD",
+            "16. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
+            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05DC\u05E7\u05D5\u05D7",
+            "17. \u05E2\u05D3\u05DB\u05D5\u05DF \u05D3\u05DE" +
+            "\u05D9 \u05E0\u05D9\u05D4\u05D5\u05DC \u05E7\u05D5\u05E4\u05D5" +
+            "\u05EA",
+            "18. \u05E2\u05DE\u05DC\u05D5\u05EA \u05DE\u05E4" +
+            "\u05E7\u05D7 \u05E1\u05D5\u05DB\u05DF"
+        };
+
+        // Snapshot of the SQL tasks. Keep synchronized if a SQL task changes.
+        static readonly string[] QuerySql =
+        {
+            @"SET NOCOUNT ON;
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId FROM SystemUser AS SU WITH (NOLOCK)
+JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+SELECT A.SystemUserId, SU.FullName, SU.DomainName, SU.Title, SU.IsDisabled
+FROM @Admins AS A
+JOIN SystemUser AS SU WITH (NOLOCK) ON SU.SystemUserId = A.SystemUserId
+ORDER BY SU.FullName, A.SystemUserId;",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
 IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
    OR @DateTo = '99991231'
 BEGIN
@@ -25,454 +105,1542 @@ BEGIN
     RETURN;
 END;
 
--- Existing administrator ID filter is retained ONLY for report eligibility.
--- Team matching uses full names only, never user IDs.
--- Counts are name appearances in eligible report rows, not historical audit events.
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
 
-DECLARE @Team TABLE (PersonNo int PRIMARY KEY, PersonName nvarchar(200));
-INSERT INTO @Team VALUES
-(1, N'אליהו טולדנו שירה'),
-(2, N'ובר דניאל'),
-(3, N'טוטמן נופר'),
-(4, N'מולקדוב נטלי'),
-(5, N'מנשורי נתנאל'),
-(6, N'קרייזמן יבגני');
-
-DECLARE @Aliases TABLE (
-    PersonNo int NOT NULL,
-    FullName nvarchar(200) COLLATE Latin1_General_100_BIN2 NOT NULL PRIMARY KEY
-);
--- All word orders, matching the C# full-name word-order rule.
-INSERT INTO @Aliases VALUES
-(1, N'אליהו טולדנו שירה'),
-(1, N'אליהו שירה טולדנו'),
-(1, N'טולדנו אליהו שירה'),
-(1, N'טולדנו שירה אליהו'),
-(1, N'שירה אליהו טולדנו'),
-(1, N'שירה טולדנו אליהו'),
-(2, N'דניאל ובר'),
-(2, N'ובר דניאל'),
-(3, N'טוטמן נופר'),
-(3, N'נופר טוטמן'),
-(4, N'מולקדוב נטלי'),
-(4, N'נטלי מולקדוב'),
-(5, N'מנשורי נתנאל'),
-(5, N'נתנאל מנשורי'),
-(6, N'יבגני קרייזמן'),
-(6, N'קרייזמן יבגני');
-
-DECLARE @Raw TABLE (
-    TabNo int NOT NULL,
-    Kind tinyint NOT NULL,
-    RawName nvarchar(4000) COLLATE Latin1_General_100_BIN2 NOT NULL,
-    Hits bigint NOT NULL
-);
-
--- R01
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 1, V.Kind, V.RawName, COUNT_BIG(*)
+SELECT CAST((NCHAR(1489) + NCHAR(1511) + NCHAR(1513) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1492) + NCHAR(1500) + NCHAR(1493) + NCHAR(1493) + NCHAR(1488) + NCHAR(1492)) AS nvarchar(12)) AS ReportName,
+gen_loanrequestId ,gen_name,CreatedOn,
+CreatedByName,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
 from gen_loanrequest WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
+WHERE
+    (CreatedOn >= @DateFrom
      AND CreatedOn < @DateToExclusive
      AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
  OR (ModifiedOn >= @DateFrom
      AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R02
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 2, V.Kind, V.RawName, COUNT_BIG(*)
-from  gen_transferrequest WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R03
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 3, V.Kind, V.RawName, COUNT_BIG(*)
-from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R04
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 4, V.Kind, V.RawName, COUNT_BIG(*)
-from  Gen_customercare WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R05
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 5, V.Kind, V.RawName, COUNT_BIG(*)
-from  gen_automatedjoining WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R06
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 6, V.Kind, V.RawName, COUNT_BIG(*)
-from  gen_pensionjoining WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R07
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 7, V.Kind, V.RawName, COUNT_BIG(*)
-from  FilteredGen_agentcontract WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R08
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 8, V.Kind, V.RawName, COUNT_BIG(*)
-from  Gen_manualagentmanagementfeetotal WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R09
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 9, V.Kind, V.RawName, COUNT_BIG(*)
-from  FilteredGen_commissioncalculationlog as commissioncalculationlog WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R10
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 10, V.Kind, V.RawName, COUNT_BIG(*)
-from gen_miniautomatedjoining WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R11
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 11, V.Kind, V.RawName, COUNT_BIG(*)
-from  FilteredGen_supervisoragentscontract WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R12
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 12, V.Kind, V.RawName, COUNT_BIG(*)
-from  Filteredgen_withdrawalpension as gen_withdrawalpension WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R13
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 13, V.Kind, V.RawName, COUNT_BIG(*)
-from  Gen_withdrawal WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R14
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 14, V.Kind, V.RawName, COUNT_BIG(*)
-from  FilteredGen_agencie as gen_agencie WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R15
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 15, V.Kind, V.RawName, COUNT_BIG(*)
-from  FilteredGen_agents as gen_agents WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R16
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 16, V.Kind, V.RawName, COUNT_BIG(*)
-from  Gen_mfrequestsmain WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R17
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 17, V.Kind, V.RawName, COUNT_BIG(*)
-from Gen_mfrequests WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- R18
-INSERT INTO @Raw (TabNo, Kind, RawName, Hits)
-SELECT 18, V.Kind, V.RawName, COUNT_BIG(*)
-from  gen_supervisorcommissionagents as gen_supervisorcommissionagents WITH (NOLOCK)
-CROSS APPLY (VALUES
-    (0, CONVERT(nvarchar(4000), CreatedByName) COLLATE Latin1_General_100_BIN2),
-    (1, CONVERT(nvarchar(4000), ModifiedByName) COLLATE Latin1_General_100_BIN2)
-) AS V(Kind, RawName)
-WHERE ((CreatedOn >= @DateFrom
-     AND CreatedOn < @DateToExclusive
-     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
- OR (ModifiedOn >= @DateFrom
-     AND ModifiedOn < @DateToExclusive
-     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins)))
-  AND V.RawName IS NOT NULL
-GROUP BY V.Kind, V.RawName;
-
--- Normalize whitespace and remove BMP Unicode format characters (e.g. RTL marks).
-DECLARE @Clean TABLE (CodePoint int PRIMARY KEY, Replacement nvarchar(1));
-INSERT INTO @Clean VALUES
-(9, N' '),
-(10, N' '),
-(11, N' '),
-(12, N' '),
-(13, N' '),
-(133, N' '),
-(160, N' '),
-(5760, N' '),
-(8192, N' '),
-(8193, N' '),
-(8194, N' '),
-(8195, N' '),
-(8196, N' '),
-(8197, N' '),
-(8198, N' '),
-(8199, N' '),
-(8200, N' '),
-(8201, N' '),
-(8202, N' '),
-(8232, N' '),
-(8233, N' '),
-(8239, N' '),
-(8287, N' '),
-(12288, N' '),
-(173, N''),
-(1536, N''),
-(1537, N''),
-(1538, N''),
-(1539, N''),
-(1540, N''),
-(1541, N''),
-(1564, N''),
-(1757, N''),
-(1807, N''),
-(2192, N''),
-(2193, N''),
-(2274, N''),
-(6158, N''),
-(8203, N''),
-(8204, N''),
-(8205, N''),
-(8206, N''),
-(8207, N''),
-(8234, N''),
-(8235, N''),
-(8236, N''),
-(8237, N''),
-(8238, N''),
-(8288, N''),
-(8289, N''),
-(8290, N''),
-(8291, N''),
-(8292, N''),
-(8294, N''),
-(8295, N''),
-(8296, N''),
-(8297, N''),
-(8298, N''),
-(8299, N''),
-(8300, N''),
-(8301, N''),
-(8302, N''),
-(8303, N''),
-(65279, N''),
-(65529, N''),
-(65530, N''),
-(65531, N'');
-DECLARE @CodePoint int, @Replacement nvarchar(1);
-SELECT @CodePoint = MIN(CodePoint) FROM @Clean;
-WHILE @CodePoint IS NOT NULL
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
 BEGIN
-    SELECT @Replacement = Replacement FROM @Clean WHERE CodePoint = @CodePoint;
-    UPDATE @Raw SET RawName = REPLACE(RawName, NCHAR(@CodePoint), @Replacement)
-    WHERE CHARINDEX(NCHAR(@CodePoint), RawName) > 0;
-    SELECT @CodePoint = MIN(CodePoint) FROM @Clean WHERE CodePoint > @CodePoint;
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
 END;
-WHILE EXISTS (SELECT 1 FROM @Raw WHERE CHARINDEX(N'  ', RawName) > 0)
-    UPDATE @Raw SET RawName = REPLACE(RawName, N'  ', N' ')
-    WHERE CHARINDEX(N'  ', RawName) > 0;
-UPDATE @Raw SET RawName = LTRIM(RTRIM(RawName));
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
 
--- One result set: all six names, including zero counts.
-;WITH Totals AS (
-    SELECT T.PersonNo, T.PersonName,
-        SUM(CASE WHEN R.Kind = 0 THEN R.Hits ELSE CONVERT(bigint, 0) END) AS CreatedCount,
-        SUM(CASE WHEN R.Kind = 1 THEN R.Hits ELSE CONVERT(bigint, 0) END) AS ModifiedCount
-    FROM @Team T
-    LEFT JOIN @Aliases A ON A.PersonNo = T.PersonNo
-    LEFT JOIN @Raw R ON R.RawName = A.FullName
-    GROUP BY T.PersonNo, T.PersonName
-)
-SELECT PersonName AS [שם העובד],
-       CreatedCount AS [יצירות],
-       ModifiedCount AS [עדכונים],
-       CreatedCount + ModifiedCount AS [סהכ הופעות],
-       CASE WHEN CreatedCount + ModifiedCount = 0 THEN N'לא נמצא בדוח'
-            ELSE N'נדרשת בדיקה' END AS [סטטוס]
-FROM Totals
-ORDER BY PersonNo;
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1489) + NCHAR(1511) + NCHAR(1513) + NCHAR(1514) + NCHAR(32) + NCHAR(1492) + NCHAR(1506) + NCHAR(1489) + NCHAR(1512) + NCHAR(1492)) AS nvarchar(10)) AS ReportName,
+gen_transferrequestid,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  gen_transferrequest WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1492) + NCHAR(1490) + NCHAR(1491) + NCHAR(1512) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1502) + NCHAR(1506) + NCHAR(1502) + NCHAR(1500) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1502) + NCHAR(1510) + NCHAR(1489) + NCHAR(1497) + NCHAR(1512) + NCHAR(1492) + NCHAR(32) + NCHAR(1493) + NCHAR(1502) + NCHAR(1492) + NCHAR(1508) + NCHAR(1511) + NCHAR(1491) + NCHAR(1492)) AS nvarchar(28)) AS ReportName,
+[gen_agencontractid],gen_agencontractidName ,CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Filteredgen_settingofcommissionderivedfromaccumulat WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1492) + NCHAR(1506) + NCHAR(1489) + NCHAR(1512) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1511) + NCHAR(1493) + NCHAR(1508) + NCHAR(1492) + NCHAR(32) + NCHAR(1492) + NCHAR(1495) + NCHAR(1493) + NCHAR(1510) + NCHAR(1492)) AS nvarchar(17)) AS ReportName,
+Gen_customercareId , gen_customeraccountName ,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_customercare WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1492) + NCHAR(1510) + NCHAR(1496) + NCHAR(1512) + NCHAR(1508) + NCHAR(1493) + NCHAR(1497) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1493) + NCHAR(1499) + NCHAR(1504) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(17)) AS ReportName,
+CreatedOn,
+CreatedByName   ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  gen_automatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1492) + NCHAR(1510) + NCHAR(1496) + NCHAR(1512) + NCHAR(1508) + NCHAR(1493) + NCHAR(1497) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1508) + NCHAR(1504) + NCHAR(1505) + NCHAR(1497) + NCHAR(1497) + NCHAR(1492)) AS nvarchar(16)) AS ReportName,
+gen_pensionjoiningId , gen_name ,
+CreatedOn  ,
+CreatedByName  ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn,
+modifiedbyname ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins)
+then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  gen_pensionjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1495) + NCHAR(1493) + NCHAR(1494) + NCHAR(1492) + NCHAR(32) + NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1503)) AS nvarchar(9)) AS ReportName,
+Gen_brokernumber ,
+CreatedOn  ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_agentcontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1495) + NCHAR(1497) + NCHAR(1513) + NCHAR(1493) + NCHAR(1489) + NCHAR(32) + NCHAR(1506) + NCHAR(1502) + NCHAR(1500) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1497) + NCHAR(1491) + NCHAR(1504) + NCHAR(1497) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(18)) AS ReportName,
+gen_manualagentmanagementfeetotalID,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_manualagentmanagementfeetotal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1495) + NCHAR(1497) + NCHAR(1513) + NCHAR(1493) + NCHAR(1489) + NCHAR(32) + NCHAR(1506) + NCHAR(1502) + NCHAR(1500) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1504) + NCHAR(1497) + NCHAR(1501)) AS nvarchar(18)) AS ReportName,
+gen_commissioncalculationlogid, gen_executionmonth,
+CreatedOn ,CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_commissioncalculationlog as commissioncalculationlog WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1502) + NCHAR(1497) + NCHAR(1504) + NCHAR(1497) + NCHAR(32) + NCHAR(1492) + NCHAR(1510) + NCHAR(1496) + NCHAR(1512) + NCHAR(1508) + NCHAR(1493) + NCHAR(1497) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1493) + NCHAR(1499) + NCHAR(1504) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(22)) AS ReportName,
+gen_miniautomatedjoiningId ,gen_name  ,
+CreatedOn ,
+CreatedByName,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from gen_miniautomatedjoining WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1502) + NCHAR(1508) + NCHAR(1511) + NCHAR(1495) + NCHAR(1497) + NCHAR(1501) + NCHAR(32) + NCHAR(1500) + NCHAR(1495) + NCHAR(1493) + NCHAR(1494) + NCHAR(1492) + NCHAR(32) + NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1503)) AS nvarchar(17)) AS ReportName,
+Gen_supervisoragentscontractId  ,Gen_agentcontractnameName ,
+CreatedOn  ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn  ,
+ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_supervisoragentscontract WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1502) + NCHAR(1513) + NCHAR(1497) + NCHAR(1499) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1508) + NCHAR(1504) + NCHAR(1505) + NCHAR(1497) + NCHAR(1492)) AS nvarchar(12)) AS ReportName,
+gen_name, gen_withdrawalpensionid, CreatedOn, CreatedByName,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Filteredgen_withdrawalpension as gen_withdrawalpension WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1502) + NCHAR(1513) + NCHAR(1497) + NCHAR(1499) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(6)) AS ReportName,
+Gen_withdrawalId as [gen_withdrawalid] , Gen_fundwithdrawalid  ,
+CreatedOn  , CreatedByName as [createdbyname] ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn  , ModifiedByName  ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_withdrawal WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1504) + NCHAR(1497) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(7)) AS ReportName,
+gen_agencieid , Gen_name,CreatedOn ,CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_agencie as gen_agencie WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1504) + NCHAR(1497) + NCHAR(1501)) AS nvarchar(6)) AS ReportName,
+Gen_agentsId , Gen_name,
+CreatedOn ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  FilteredGen_agents as gen_agents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1506) + NCHAR(1491) + NCHAR(1499) + NCHAR(1493) + NCHAR(1503) + NCHAR(32) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(32) + NCHAR(1504) + NCHAR(1497) + NCHAR(1492) + NCHAR(1493) + NCHAR(1500) + NCHAR(32) + NCHAR(1500) + NCHAR(1511) + NCHAR(1493) + NCHAR(1495)) AS nvarchar(20)) AS ReportName,
+Gen_mfrequestsmainId , Gen_CustomerIdNumber ,
+CreatedOn  ,
+CreatedByName ,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn   ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  Gen_mfrequestsmain WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1506) + NCHAR(1491) + NCHAR(1499) + NCHAR(1493) + NCHAR(1503) + NCHAR(32) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(32) + NCHAR(1504) + NCHAR(1497) + NCHAR(1492) + NCHAR(1493) + NCHAR(1500) + NCHAR(32) + NCHAR(1511) + NCHAR(1493) + NCHAR(1508) + NCHAR(1493) + NCHAR(1514)) AS nvarchar(21)) AS ReportName,
+Gen_mfrequestsId  ,Gen_CustomerIDNumber,
+CreatedOn ,
+CreatedByName,CreatedBy,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn  ,
+ModifiedByName ,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from Gen_mfrequests WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));",
+            @"SET NOCOUNT ON;
+DECLARE @DateFrom date = CONVERT(date, ?, 112);
+DECLARE @DateTo date = CONVERT(date, ?, 112);
+IF @DateFrom IS NULL OR @DateTo IS NULL OR @DateFrom > @DateTo
+   OR @DateTo = '99991231'
+BEGIN
+    RAISERROR(N'Invalid date range', 16, 1);
+    RETURN;
+END;
+DECLARE @DateToExclusive datetime = DATEADD(DAY, 1, CAST(@DateTo AS datetime));
+
+DECLARE @Admins TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Admins (SystemUserId)
+SELECT DISTINCT SU.SystemUserId
+FROM SystemUser AS SU WITH (NOLOCK)
+INNER JOIN SystemUserRoles AS SUR WITH (NOLOCK) ON SU.SystemUserId = SUR.SystemUserId
+INNER JOIN Role AS R WITH (NOLOCK) ON SUR.RoleId = R.RoleId
+WHERE R.Name = N'System Administrator';
+
+IF NOT EXISTS (SELECT 1 FROM @Admins)
+BEGIN
+    RAISERROR(N'No administrators found. Audit stopped.', 16, 1);
+    RETURN;
+END;
+
+DECLARE @Interfaces TABLE (SystemUserId uniqueidentifier NOT NULL PRIMARY KEY);
+INSERT INTO @Interfaces (SystemUserId)
+VALUES ('258AA730-3380-E611-A91E-005056B0BB94'),
+       ('E8DA1C90-9B3F-DE11-B3AD-001E0B6F3312'),
+       ('545AF871-1400-EC11-8144-000C299666B1');
+
+SELECT CAST((NCHAR(1506) + NCHAR(1502) + NCHAR(1500) + NCHAR(1493) + NCHAR(1514) + NCHAR(32) + NCHAR(1502) + NCHAR(1508) + NCHAR(1511) + NCHAR(1495) + NCHAR(32) + NCHAR(1505) + NCHAR(1493) + NCHAR(1499) + NCHAR(1503)) AS nvarchar(15)) AS ReportName,
+gen_name, CreatedOn, CreatedByName,gen_supervisorcommissionagentsid,
+case when CreatedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(13))
+when CreatedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1504) + NCHAR(1493) + NCHAR(1510) + NCHAR(1512) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(17))
+else '   ' end as  'CreatedBy_comments',
+ModifiedOn ,
+ModifiedByName,
+case when ModifiedBy IN (SELECT SystemUserId FROM @Interfaces) then CAST((NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1502) + NCHAR(1502) + NCHAR(1513) + NCHAR(1511)) AS nvarchar(14))
+when ModifiedBy NOT IN (SELECT SystemUserId FROM @Admins) then CAST((NCHAR(1500) + NCHAR(1488) + NCHAR(32) + NCHAR(1492) + NCHAR(1513) + NCHAR(1514) + NCHAR(1504) + NCHAR(1492) + NCHAR(32) + NCHAR(1506) + NCHAR(34) + NCHAR(1497) + NCHAR(32) + NCHAR(1488) + NCHAR(1491) + NCHAR(1502) + NCHAR(1497) + NCHAR(1503)) AS nvarchar(18))
+else '   ' end as  'ModifiedBy_comments'
+from  gen_supervisorcommissionagents as gen_supervisorcommissionagents WITH (NOLOCK)
+WHERE
+    (CreatedOn >= @DateFrom
+     AND CreatedOn < @DateToExclusive
+     AND CreatedBy IN (SELECT SystemUserId FROM @Admins))
+ OR (ModifiedOn >= @DateFrom
+     AND ModifiedOn < @DateToExclusive
+     AND ModifiedBy IN (SELECT SystemUserId FROM @Admins));"
+        };
+        const string ControlName = "\u05D1\u05E7\u05E8\u05EA \u05EA\u05E7\u05D9\u05E0\u05D5\u05EA";
+
+        private static DataTable ToTable(object result)
+        {
+            if (result == null || result == DBNull.Value)
+                throw new Exception("SQL result is missing.");
+            DataSet ds = result as DataSet;
+            if (ds != null)
+            {
+                if (ds.Tables.Count != 1) throw new Exception("Expected one result table.");
+                return ds.Tables[0];
+            }
+            DataTable dt = result as DataTable;
+            if (dt != null) return dt;
+            DataTable table = new DataTable();
+            using (OleDbDataAdapter a = new OleDbDataAdapter())
+                a.Fill(table, result);
+            return table;
+        }
+
+        private static XmlWriter Writer(PackagePart part)
+        {
+            return XmlWriter.Create(part.GetStream(FileMode.Create, FileAccess.Write),
+                new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = true });
+        }
+
+        private static void WriteBook(PackagePart part)
+        {
+            using (XmlWriter w = Writer(part))
+            {
+                w.WriteStartDocument();
+                w.WriteStartElement("workbook", X);
+                w.WriteAttributeString("xmlns", "r", null, R);
+                w.WriteStartElement("bookViews", X);
+                w.WriteStartElement("workbookView", X);
+                w.WriteEndElement(); w.WriteEndElement();
+                w.WriteStartElement("sheets", X);
+                for (int i = 0; i <= Names.Length; i++)
+                {
+                    w.WriteStartElement("sheet", X);
+                    w.WriteAttributeString("name", i == Names.Length ? ControlName : Names[i]);
+                    w.WriteAttributeString("sheetId", (i + 1).ToString());
+                    w.WriteAttributeString("r", "id", R, "rId" + (i + 1));
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); w.WriteEndElement(); w.WriteEndDocument();
+            }
+        }
+
+        private static void WriteSheet(PackagePart part, DataTable t, string query)
+        {
+            if (t.Columns.Count == 0) throw new Exception("Result has no columns.");
+            if (t.Rows.Count > 1048575 || t.Columns.Count > 16384)
+                throw new Exception("Excel size limit exceeded.");
+            bool noData = t.Rows.Count == 0;
+            using (XmlWriter w = Writer(part))
+            {
+                w.WriteStartDocument();
+                w.WriteStartElement("worksheet", X);
+                w.WriteStartElement("sheetViews", X);
+                w.WriteStartElement("sheetView", X);
+                w.WriteAttributeString("workbookViewId", "0");
+                w.WriteAttributeString("rightToLeft", "1");
+                if (!noData)
+                {
+                    w.WriteStartElement("pane", X);
+                    w.WriteAttributeString("ySplit", "1");
+                    w.WriteAttributeString("topLeftCell", "A2");
+                    w.WriteAttributeString("activePane", "bottomLeft");
+                    w.WriteAttributeString("state", "frozen");
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); w.WriteEndElement();
+                w.WriteStartElement("cols", X);
+                w.WriteStartElement("col", X);
+                w.WriteAttributeString("min", "1");
+                w.WriteAttributeString("max", t.Columns.Count.ToString());
+                w.WriteAttributeString("width", "35");
+                w.WriteAttributeString("customWidth", "1");
+                w.WriteEndElement(); w.WriteEndElement();
+                w.WriteStartElement("sheetData", X);
+                int n = 1;
+                if (noData)
+                {
+                    // Store the entire SQL query in one unmerged cell.
+                    w.WriteStartElement("row", X);
+                    w.WriteAttributeString("r", "1");
+                    w.WriteAttributeString("ht", "30");
+                    w.WriteAttributeString("customHeight", "1");
+                    // Single-line SQL avoids Excel quoting multiline clipboard text.
+                    Cell(w, "A1", query.Replace("\r", " ").Replace("\n", " ").Replace("\t", " "), 3);
+                    w.WriteEndElement();
+                    w.WriteStartElement("row", X);
+                    w.WriteAttributeString("r", "2");
+                    w.WriteAttributeString("ht", "42");
+                    w.WriteAttributeString("customHeight", "1");
+                    Cell(w, "A2", "\u05DC\u05D0 \u05D4\u05D9\u05D5 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D1\u05D8\u05D5\u05D5\u05D7 \u05D4\u05EA\u05D0\u05E8\u05D9\u05DB\u05D9\u05DD \u05E9\u05E0\u05D1\u05D7\u05E8", 2);
+                    w.WriteEndElement();
+                    w.WriteStartElement("row", X);
+                    w.WriteAttributeString("r", "3");
+                    for (int c = 0; c < t.Columns.Count; c++)
+                        Cell(w, Col(c + 1) + "3", t.Columns[c].ColumnName);
+                    w.WriteEndElement();
+                }
+                else
+                {
+                    w.WriteStartElement("row", X); w.WriteAttributeString("r", "1");
+                    for (int c = 0; c < t.Columns.Count; c++)
+                        Cell(w, Col(c + 1) + "1", t.Columns[c].ColumnName);
+                    w.WriteEndElement();
+                    foreach (DataRow row in t.Rows)
+                    {
+                        n++;
+                        w.WriteStartElement("row", X); w.WriteAttributeString("r", n.ToString());
+                        for (int c = 0; c < t.Columns.Count; c++)
+                            if (!row.IsNull(c)) Cell(w, Col(c + 1) + n, row[c]);
+                        w.WriteEndElement();
+                    }
+                }
+                w.WriteEndElement();
+                if (!noData)
+                {
+                    w.WriteStartElement("autoFilter", X);
+                    w.WriteAttributeString("ref", "A1:" + Col(t.Columns.Count) + n);
+                    w.WriteEndElement();
+                }
+                else if (t.Columns.Count > 1)
+                {
+                    // Merge only the no-data message, never the SQL cell.
+                    w.WriteStartElement("mergeCells", X);
+                    w.WriteAttributeString("count", "1");
+                    MergeRow(w, 2, t.Columns.Count);
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); w.WriteEndDocument();
+            }
+        }
+
+        private static void WriteStyles(PackagePart part)
+        {
+            const string xml = @"<styleSheet xmlns=""http://schemas.openxmlformats.org/spreadsheetml/2006/main"">
+  <fonts count=""7""><font><sz val=""11""/><name val=""Calibri""/></font><font><b/><sz val=""20""/><color rgb=""FF334155""/><name val=""Calibri""/></font><font><sz val=""10""/><name val=""Consolas""/></font><font><b/><color rgb=""FFFFFFFF""/><sz val=""11""/><name val=""Calibri""/></font><font><color rgb=""FFC00000""/><sz val=""11""/><name val=""Calibri""/></font><font><u/><color rgb=""FF0563C1""/><sz val=""11""/><name val=""Calibri""/></font><font><b/><color rgb=""FF217346""/><sz val=""11""/><name val=""Calibri""/></font></fonts>
+  <fills count=""4""><fill><patternFill patternType=""none""/></fill><fill><patternFill patternType=""gray125""/></fill><fill><patternFill patternType=""solid""><fgColor rgb=""FFFFF2CC""/><bgColor indexed=""64""/></patternFill></fill><fill><patternFill patternType=""solid""><fgColor rgb=""FF217346""/><bgColor indexed=""64""/></patternFill></fill></fills>
+  <borders count=""1""><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count=""1""><xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0""/></cellStyleXfs>
+  <cellXfs count=""8"">
+    <xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0"" xfId=""0""/>
+    <xf numFmtId=""0"" fontId=""0"" fillId=""0"" borderId=""0"" xfId=""0"" applyAlignment=""1""><alignment horizontal=""right"" readingOrder=""2""/></xf>
+    <xf numFmtId=""0"" fontId=""1"" fillId=""2"" borderId=""0"" xfId=""0"" applyFont=""1"" applyFill=""1"" applyAlignment=""1""><alignment horizontal=""center"" vertical=""center"" wrapText=""1"" readingOrder=""2""/></xf>
+    <xf numFmtId=""0"" fontId=""2"" fillId=""0"" borderId=""0"" xfId=""0"" applyFont=""1"" applyAlignment=""1""><alignment horizontal=""left"" vertical=""top"" wrapText=""1"" readingOrder=""1""/></xf>
+    <xf numFmtId=""0"" fontId=""3"" fillId=""3"" borderId=""0"" xfId=""0"" applyFont=""1"" applyFill=""1"" applyAlignment=""1""><alignment horizontal=""center"" readingOrder=""2""/></xf>
+    <xf numFmtId=""0"" fontId=""4"" fillId=""0"" borderId=""0"" xfId=""0"" applyFont=""1"" applyAlignment=""1""><alignment horizontal=""right"" readingOrder=""2""/></xf>
+    <xf numFmtId=""0"" fontId=""5"" fillId=""0"" borderId=""0"" xfId=""0"" applyFont=""1""/>
+    <xf numFmtId=""0"" fontId=""6"" fillId=""0"" borderId=""0"" xfId=""0"" applyFont=""1"" applyAlignment=""1""><alignment horizontal=""right"" readingOrder=""2""/></xf>
+  </cellXfs>
+  <cellStyles count=""1""><cellStyle name=""Normal"" xfId=""0"" builtinId=""0""/></cellStyles>
+</styleSheet>";
+            using (StreamWriter sw = new StreamWriter(
+                part.GetStream(FileMode.Create, FileAccess.Write), new UTF8Encoding(false)))
+            {
+                sw.Write(xml);
+            }
+        }
+
+        private static bool ContainsHebrew(string text)
+        {
+            foreach (char ch in text)
+                if ((ch >= '\u0590' && ch <= '\u05FF') ||
+                    (ch >= '\uFB1D' && ch <= '\uFB4F'))
+                    return true;
+            return false;
+        }
+
+        private static void Cell(XmlWriter w, string address, object value, int style = -1)
+        {
+            string text;
+            if (value is DateTime)
+                text = ((DateTime)value).ToString("yyyy-MM-dd HH:mm:ss.fffffff",
+                    CultureInfo.InvariantCulture);
+            else if (value is byte[]) text = Convert.ToBase64String((byte[])value);
+            else text = Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (text.Length > 32767) throw new Exception("Excel cell text limit exceeded.");
+            w.WriteStartElement("c", X);
+            w.WriteAttributeString("r", address);
+            if (style >= 0)
+                w.WriteAttributeString("s", style.ToString(CultureInfo.InvariantCulture));
+            else if (ContainsHebrew(text))
+                w.WriteAttributeString("s", "1");
+            w.WriteAttributeString("t", "inlineStr");
+            w.WriteStartElement("is", X); w.WriteStartElement("t", X);
+            w.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
+            w.WriteString(text);
+            w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
+        }
+
+        private static string Col(int n)
+        {
+            string s = "";
+            while (n > 0) { n--; s = (char)('A' + n % 26) + s; n /= 26; }
+            return s;
+        }
+
+        private static void MergeRow(XmlWriter w, int row, int columns)
+        {
+            w.WriteStartElement("mergeCell", X);
+            w.WriteAttributeString("ref", "A" + row + ":" + Col(columns) + row);
+            w.WriteEndElement();
+        }
+
+        private static string QueryForSSMS(int index, string from, string to)
+        {
+            return "USE [ALTSHULER_MSCRM];\n" + QuerySql[index]
+                .Replace("DECLARE @DateFrom date = CONVERT(date, ?, 112);",
+                    "DECLARE @DateFrom date = '" + from + "';")
+                .Replace("DECLARE @DateTo date = CONVERT(date, ?, 112);",
+                    "DECLARE @DateTo date = '" + to + "';");
+        }
+
+        private sealed class EmptyCell
+        {
+            public string Sheet;
+            public string Column;
+            public int Row;
+            public string Address;
+        }
+
+        private static void ValidateChangedColumns(int index, DataTable table)
+        {
+            string[] removed = new string[0];
+            switch (index)
+            {
+                case 3: removed = new[] { "gen_name" }; break;
+                case 5: removed = new[] { "gen_customeraccountid", "gen_automatedincident" }; break;
+                case 6: removed = new[] { "gen_fundnumber" }; break;
+                case 7: removed = new[] { "gen_agencynameName", "gen_agentnameName" }; break;
+                case 8: removed = new[] { "Gen_agentnameName", "Gen_agencynameName" }; break;
+                case 11: removed = new[] { "Gen_name" }; break;
+            }
+            foreach (DataColumn column in table.Columns)
+                foreach (string name in removed)
+                    if (String.Equals(column.ColumnName, name, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("R" + index.ToString("00") + ": replace SQL; unexpected column " + name);
+            if (index == 8)
+            {
+                bool found = false;
+                foreach (DataColumn column in table.Columns)
+                    if (String.Equals(column.ColumnName, "gen_manualagentmanagementfeetotalID",
+                        StringComparison.OrdinalIgnoreCase)) found = true;
+                if (!found) throw new Exception("R08: record ID column missing. Replace SQL.");
+            }
+        }
+
+        private static void ScanEmpty(DataTable t, string sheet, List<EmptyCell> list)
+        {
+            for (int r = 0; r < t.Rows.Count; r++)
+            {
+                DataRow row = t.Rows[r];
+                for (int c = 0; c < t.Columns.Count; c++)
+                {
+                    if (!row.IsNull(c) && !String.IsNullOrWhiteSpace(
+                        Convert.ToString(row[c], CultureInfo.InvariantCulture))) continue;
+                    if (list.Count >= 1048575)
+                        throw new Exception("Empty_Fields exceeds Excel row limit. Export stopped; no truncated report.");
+                    list.Add(new EmptyCell { Sheet = sheet, Column = t.Columns[c].ColumnName,
+                        Row = r + 2, Address = Col(c + 1) + (r + 2).ToString(CultureInfo.InvariantCulture) });
+                }
+            }
+        }
+
+        private static void NumberCell(XmlWriter w, string address, long number)
+        {
+            w.WriteStartElement("c", X);
+            w.WriteAttributeString("r", address);
+            w.WriteElementString("v", X, number.ToString(CultureInfo.InvariantCulture));
+            w.WriteEndElement();
+        }
+
+        private static void StartRow(XmlWriter w, int row)
+        {
+            w.WriteStartElement("row", X);
+            w.WriteAttributeString("r", row.ToString(CultureInfo.InvariantCulture));
+        }
+
+        // Team check: names only, in the existing activity reports.
+        static readonly string[] TeamNames =
+        {
+            "\u05D0\u05DC\u05D9\u05D4\u05D5 \u05D8\u05D5\u05DC\u05D3\u05E0\u05D5 \u05E9\u05D9\u05E8\u05D4",
+            "\u05D5\u05D1\u05E8 \u05D3\u05E0\u05D9\u05D0\u05DC",
+            "\u05D8\u05D5\u05D8\u05DE\u05DF \u05E0\u05D5\u05E4\u05E8",
+            "\u05DE\u05D5\u05DC\u05E7\u05D3\u05D5\u05D1 \u05E0\u05D8\u05DC\u05D9",
+            "\u05DE\u05E0\u05E9\u05D5\u05E8\u05D9 \u05E0\u05EA\u05E0\u05D0\u05DC",
+            "\u05E7\u05E8\u05D9\u05D9\u05D6\u05DE\u05DF \u05D9\u05D1\u05D2\u05E0\u05D9"
+        };
+
+        private sealed class TeamHit
+        {
+            public int Person;
+            public string Sheet;
+            public string Column;
+            public string Address;
+            public int Row;
+            public int Kind;
+            public string OriginalName;
+            public object ActionDate;
+        }
+
+        private static string NameKey(string value)
+        {
+            // Ignore spacing, case, and name word order; no partial-name matching.
+            StringBuilder clean = new StringBuilder();
+            foreach (char ch in value.Normalize(NormalizationForm.FormC))
+            {
+                if (Char.IsWhiteSpace(ch)) clean.Append(' ');
+                else if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.Format)
+                    clean.Append(ch);
+            }
+            string[] words = clean.ToString().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            Array.Sort(words, StringComparer.OrdinalIgnoreCase);
+            return String.Join(" ", words);
+        }
+
+        private static int TeamColumn(DataTable t, string name)
+        {
+            foreach (DataColumn c in t.Columns)
+                if (String.Equals(c.ColumnName, name, StringComparison.OrdinalIgnoreCase))
+                    return c.Ordinal;
+            throw new Exception("Team check: expected column missing: " + name);
+        }
+
+        private static void ScanTeam(DataTable t, string sheet, List<TeamHit> hits,
+            long[,] counts, Dictionary<string, int> teamKeys)
+        {
+            int[] columns = { TeamColumn(t, "CreatedByName"), TeamColumn(t, "ModifiedByName") };
+            int[] dates = { TeamColumn(t, "CreatedOn"), TeamColumn(t, "ModifiedOn") };
+            for (int r = 0; r < t.Rows.Count; r++)
+            {
+                DataRow row = t.Rows[r];
+                for (int k = 0; k < columns.Length; k++)
+                {
+                    int c = columns[k];
+                    if (row.IsNull(c)) continue;
+                    string name = Convert.ToString(row[c], CultureInfo.InvariantCulture);
+                    int person;
+                    if (!teamKeys.TryGetValue(NameKey(name), out person)) continue;
+                    // Detail begins at row 12. Never silently truncate results.
+                    if (hits.Count >= 1048576 - 11)
+                        throw new Exception("Team report exceeds Excel row limit.");
+                    counts[person, k]++;
+                    hits.Add(new TeamHit { Person = person, Sheet = sheet,
+                        Column = t.Columns[c].ColumnName, Row = r + 2, Kind = k,
+                        OriginalName = name, ActionDate = row.IsNull(dates[k]) ? "" : row[dates[k]],
+                        Address = Col(c + 1) + (r + 2).ToString(CultureInfo.InvariantCulture) });
+                }
+            }
+        }
+
+        private static void WriteControlReport(PackagePart part, List<EmptyCell> entries,
+            int noDataSheets, DateTime scanTime, List<TeamHit> hits, long[,] counts)
+        {
+            const int maxLinks = 65530;
+            int teamLinks = Math.Min(maxLinks, hits.Count);
+            int emptyLinks = Math.Min(maxLinks - teamLinks, entries.Count);
+            int teamFirst = 18;
+            long emptyTitleLong = (long)teamFirst + Math.Max(1, hits.Count) + 1;
+            long lastLong = emptyTitleLong + 1 + Math.Max(1, entries.Count);
+            if (lastLong > 1048576)
+                throw new Exception("Combined control report exceeds Excel row limit. Export stopped; no truncated report.");
+            int emptyTitle = (int)emptyTitleLong;
+            int emptyHeader = emptyTitle + 1;
+            int emptyFirst = emptyHeader + 1;
+            int lastRow = (int)lastLong;
+            long created = 0, modified = 0;
+            for (int i = 0; i < TeamNames.Length; i++)
+            {
+                created += counts[i, 0];
+                modified += counts[i, 1];
+            }
+            using (XmlWriter w = Writer(part))
+            {
+                w.WriteStartDocument();
+                w.WriteStartElement("worksheet", X);
+                w.WriteStartElement("sheetViews", X);
+                w.WriteStartElement("sheetView", X);
+                w.WriteAttributeString("workbookViewId", "0");
+                w.WriteAttributeString("rightToLeft", "1");
+                w.WriteStartElement("pane", X);
+                w.WriteAttributeString("ySplit", "1");
+                w.WriteAttributeString("topLeftCell", "A2");
+                w.WriteAttributeString("activePane", "bottomLeft");
+                w.WriteAttributeString("state", "frozen");
+                w.WriteEndElement(); w.WriteEndElement(); w.WriteEndElement();
+                w.WriteStartElement("cols", X);
+                int[] widths = { 34, 39, 43, 25, 29, 19, 18, 37 };
+                for (int i = 0; i < widths.Length; i++)
+                {
+                    w.WriteStartElement("col", X);
+                    w.WriteAttributeString("min", (i + 1).ToString(CultureInfo.InvariantCulture));
+                    w.WriteAttributeString("max", (i + 1).ToString(CultureInfo.InvariantCulture));
+                    w.WriteAttributeString("width", widths[i].ToString(CultureInfo.InvariantCulture));
+                    w.WriteAttributeString("customWidth", "1");
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement();
+                w.WriteStartElement("sheetData", X);
+                StartRow(w, 1);
+                Cell(w, "A1", "\u05D1\u05E7\u05E8\u05EA \u05EA\u05E7\u05D9\u05E0\u05D5\u05EA - \u05D3\u05D5\u05D7 \u05E4\u05E2\u05D5\u05DC\u05D5\u05EA \u05D0\u05D3\u05DE\u05D9\u05DF CRM \u05D2\u05DE\u05DC", 4);
+                w.WriteEndElement();
+                StartRow(w, 2);
+                Cell(w, "A2", "\u05D2\u05D9\u05DC\u05D9\u05D5\u05E0\u05D5\u05EA \u05E9\u05E0\u05D1\u05D3\u05E7\u05D5"); NumberCell(w, "B2", Names.Length);
+                Cell(w, "C2", "\u05D2\u05D9\u05DC\u05D9\u05D5\u05E0\u05D5\u05EA \u05DC\u05DC\u05D0 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD"); NumberCell(w, "D2", noDataSheets);
+                Cell(w, "E2", "\u05E1\u05DA \u05EA\u05D0\u05D9\u05DD \u05E8\u05D9\u05E7\u05D9\u05DD"); NumberCell(w, "F2", entries.Count);
+                Cell(w, "G2", "\u05D4\u05D5\u05E4\u05E2\u05D5\u05EA \u05E6\u05D5\u05D5\u05EA"); NumberCell(w, "H2", hits.Count);
+                w.WriteEndElement();
+                StartRow(w, 3);
+                Cell(w, "A3", "\u05DE\u05D5\u05E2\u05D3 \u05D4\u05D1\u05D3\u05D9\u05E7\u05D4"); Cell(w, "B3", scanTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                Cell(w, "C3", "\u05E7\u05D9\u05E9\u05D5\u05E8\u05D9\u05DD \u05DC\u05EA\u05D0\u05D9\u05DD \u05E8\u05D9\u05E7\u05D9\u05DD"); NumberCell(w, "D3", emptyLinks);
+                Cell(w, "E3", "\u05E7\u05D9\u05E9\u05D5\u05E8\u05D9\u05DD \u05DC\u05D4\u05D5\u05E4\u05E2\u05D5\u05EA \u05E6\u05D5\u05D5\u05EA"); NumberCell(w, "F3", teamLinks);
+                w.WriteEndElement();
+                StartRow(w, 4);
+                Cell(w, "A4", "\u05D4\u05E1\u05E4\u05D9\u05E8\u05D4 \u05DB\u05D5\u05DC\u05DC\u05EA \u05D2\u05DD \u05EA\u05D0\u05D9 \u05D4\u05E2\u05E8\u05D5\u05EA \u05E9\u05E2\u05E9\u05D5\u05D9\u05D9\u05DD \u05DC\u05D4\u05D9\u05D5\u05EA \u05E8\u05D9\u05E7\u05D9\u05DD \u05D1\u05DE\u05DB\u05D5\u05D5\u05DF.");
+                w.WriteEndElement();
+                StartRow(w, 5);
+                Cell(w, "A5", "\u05D1\u05E7\u05E8\u05D4 01 - \u05D1\u05D3\u05D9\u05E7\u05EA \u05E9\u05DE\u05D5\u05EA \u05D0\u05E0\u05E9\u05D9 \u05D4\u05E6\u05D5\u05D5\u05EA", 4);
+                w.WriteEndElement();
+                StartRow(w, 6);
+                string[] headers = { "\u05E9\u05DD \u05D4\u05E2\u05D5\u05D1\u05D3", "\u05D4\u05D5\u05E4\u05E2\u05D5\u05EA \u05D1\u05D9\u05E6\u05D9\u05E8\u05D4", "\u05D4\u05D5\u05E4\u05E2\u05D5\u05EA \u05D1\u05E2\u05D3\u05DB\u05D5\u05DF", "\u05E1\u05DA \u05D4\u05D5\u05E4\u05E2\u05D5\u05EA", "\u05E1\u05D8\u05D8\u05D5\u05E1" };
+                for (int i = 0; i < headers.Length; i++) Cell(w, Col(i + 1) + "6", headers[i], 4);
+                w.WriteEndElement();
+                for (int i = 0; i < TeamNames.Length; i++)
+                {
+                    int r = i + 7;
+                    long total = counts[i, 0] + counts[i, 1];
+                    StartRow(w, r);
+                    Cell(w, "A" + r, TeamNames[i]);
+                    NumberCell(w, "B" + r, counts[i, 0]);
+                    NumberCell(w, "C" + r, counts[i, 1]);
+                    NumberCell(w, "D" + r, total);
+                    Cell(w, "E" + r, total == 0 ? "\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0 \u05D1\u05D3\u05D5\u05D7" : "\u05E0\u05D3\u05E8\u05E9\u05EA \u05D1\u05D3\u05D9\u05E7\u05D4", total == 0 ? 7 : 5);
+                    w.WriteEndElement();
+                }
+                StartRow(w, 13);
+                Cell(w, "A13", "\u05E1\u05DA \u05D4\u05D5\u05E4\u05E2\u05D5\u05EA", 4);
+                NumberCell(w, "B13", created); NumberCell(w, "C13", modified); NumberCell(w, "D13", hits.Count);
+                Cell(w, "E13", hits.Count == 0 ? "\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05E9\u05DE\u05D5\u05EA \u05D4\u05E6\u05D5\u05D5\u05EA" : "\u05E0\u05DE\u05E6\u05D0\u05D5 \u05E9\u05DE\u05D5\u05EA \u05D4\u05E6\u05D5\u05D5\u05EA", hits.Count == 0 ? 7 : 5);
+                w.WriteEndElement();
+                StartRow(w, 14);
+                Cell(w, "A14", "\u05D4\u05D1\u05D3\u05D9\u05E7\u05D4 \u05E1\u05D5\u05E8\u05E7\u05EA \u05E9\u05DE\u05D5\u05EA \u05D1\u05E2\u05DE\u05D5\u05D3\u05D5\u05EA \u05D9\u05E6\u05D9\u05E8\u05D4 \u05D5\u05E2\u05D3\u05DB\u05D5\u05DF \u05D1\u05D3\u05D5\u05D7\u05D5\u05EA 01-18 \u05D1\u05DC\u05D1\u05D3. \u05D4\u05D5\u05E4\u05E2\u05D4 \u05D0\u05D9\u05E0\u05D4 \u05D1\u05D4\u05DB\u05E8\u05D7 \u05E4\u05E2\u05D5\u05DC\u05D4 \u05D1\u05EA\u05E7\u05D5\u05E4\u05EA \u05D4\u05D1\u05D9\u05E7\u05D5\u05E8\u05EA.");
+                w.WriteEndElement();
+                StartRow(w, 15);
+                Cell(w, "A15", teamLinks < hits.Count || emptyLinks < entries.Count ?
+                    "\u05DE\u05D2\u05D1\u05DC\u05EA \u05E7\u05D9\u05E9\u05D5\u05E8\u05D9\u05DD \u05E9\u05DC Excel: \u05DB\u05DC \u05D4\u05DE\u05DE\u05E6\u05D0\u05D9\u05DD \u05DE\u05D5\u05E6\u05D2\u05D9\u05DD; \u05D7\u05DC\u05E7 \u05DE\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D4\u05EA\u05D0\u05D9\u05DD \u05DC\u05DC\u05D0 \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D7\u05D9\u05E5." :
+                    "\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D4\u05EA\u05D0\u05D9\u05DD \u05DE\u05E7\u05E9\u05E8\u05D5\u05EA \u05D9\u05E9\u05D9\u05E8\u05D5\u05EA \u05DC\u05EA\u05D0\u05D9\u05DD \u05D4\u05DE\u05E7\u05D5\u05E8\u05D9\u05D9\u05DD.");
+                w.WriteEndElement();
+                StartRow(w, 16);
+                Cell(w, "A16", "\u05E4\u05D9\u05E8\u05D5\u05D8 \u05D4\u05D5\u05E4\u05E2\u05D5\u05EA \u05E9\u05DE\u05D5\u05EA \u05D4\u05E6\u05D5\u05D5\u05EA", 4);
+                w.WriteEndElement();
+                StartRow(w, 17);
+                string[] detail = { "\u05E9\u05DD \u05D4\u05E2\u05D5\u05D1\u05D3", "\u05E9\u05DD \u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF", "\u05E1\u05D5\u05D2 \u05D4\u05D5\u05E4\u05E2\u05D4", "\u05E9\u05DD \u05D4\u05E2\u05DE\u05D5\u05D3\u05D4", "\u05EA\u05D0\u05E8\u05D9\u05DA \u05D4\u05E4\u05E2\u05D5\u05DC\u05D4", "\u05DE\u05E1\u05E4\u05E8 \u05E9\u05D5\u05E8\u05D4", "\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05EA\u05D0", "\u05D4\u05E9\u05DD \u05DB\u05E4\u05D9 \u05E9\u05DE\u05D5\u05E4\u05D9\u05E2 \u05D1\u05D3\u05D5\u05D7" };
+                for (int i = 0; i < detail.Length; i++) Cell(w, Col(i + 1) + "17", detail[i], 4);
+                w.WriteEndElement();
+                for (int i = 0; i < hits.Count; i++)
+                {
+                    TeamHit hit = hits[i];
+                    int r = teamFirst + i;
+                    StartRow(w, r);
+                    Cell(w, "A" + r, TeamNames[hit.Person]);
+                    Cell(w, "B" + r, hit.Sheet);
+                    Cell(w, "C" + r, hit.Kind == 0 ? "\u05D9\u05E6\u05D9\u05E8\u05D4" : "\u05E2\u05D3\u05DB\u05D5\u05DF");
+                    Cell(w, "D" + r, hit.Column);
+                    Cell(w, "E" + r, hit.ActionDate);
+                    NumberCell(w, "F" + r, hit.Row);
+                    Cell(w, "G" + r, hit.Address, i < teamLinks ? 6 : -1);
+                    Cell(w, "H" + r, hit.OriginalName);
+                    w.WriteEndElement();
+                }
+                if (hits.Count == 0)
+                {
+                    StartRow(w, teamFirst);
+                    Cell(w, "A" + teamFirst, "\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05E9\u05DE\u05D5\u05EA \u05D4\u05E6\u05D5\u05D5\u05EA \u05D1\u05D3\u05D5\u05D7\u05D5\u05EA \u05D4\u05E4\u05E2\u05D9\u05DC\u05D5\u05EA", 7);
+                    w.WriteEndElement();
+                }
+                StartRow(w, emptyTitle);
+                Cell(w, "A" + emptyTitle, "\u05D1\u05E7\u05E8\u05D4 02 - \u05D1\u05D3\u05D9\u05E7\u05EA \u05E9\u05D3\u05D5\u05EA \u05E8\u05D9\u05E7\u05D9\u05DD", 4);
+                w.WriteEndElement();
+                StartRow(w, emptyHeader);
+                string[] emptyHeaders = { "\u05DE\u05E1\u05E4\u05E8 \u05E1\u05D9\u05D3\u05D5\u05E8\u05D9", "\u05E9\u05DD \u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF", "\u05E9\u05DD \u05D4\u05E2\u05DE\u05D5\u05D3\u05D4", "\u05DE\u05E1\u05E4\u05E8 \u05E9\u05D5\u05E8\u05D4", "\u05DB\u05EA\u05D5\u05D1\u05EA \u05D4\u05EA\u05D0", "\u05E1\u05D8\u05D8\u05D5\u05E1" };
+                for (int i = 0; i < emptyHeaders.Length; i++) Cell(w, Col(i + 1) + emptyHeader, emptyHeaders[i], 4);
+                w.WriteEndElement();
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    EmptyCell e = entries[i];
+                    int r = emptyFirst + i;
+                    StartRow(w, r);
+                    NumberCell(w, "A" + r, i + 1);
+                    Cell(w, "B" + r, e.Sheet);
+                    Cell(w, "C" + r, e.Column);
+                    NumberCell(w, "D" + r, e.Row);
+                    Cell(w, "E" + r, e.Address, i < emptyLinks ? 6 : -1);
+                    Cell(w, "F" + r, "\u05E8\u05D9\u05E7", 5);
+                    w.WriteEndElement();
+                }
+                if (entries.Count == 0)
+                {
+                    StartRow(w, emptyFirst);
+                    Cell(w, "A" + emptyFirst, "\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05E9\u05D3\u05D5\u05EA \u05E8\u05D9\u05E7\u05D9\u05DD", 7);
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); // sheetData
+                if (entries.Count > 0)
+                {
+                    w.WriteStartElement("autoFilter", X);
+                    w.WriteAttributeString("ref", "A" + emptyHeader + ":F" + lastRow);
+                    w.WriteEndElement();
+                }
+                else if (hits.Count > 0)
+                {
+                    w.WriteStartElement("autoFilter", X);
+                    w.WriteAttributeString("ref", "A17:H" + (teamFirst + hits.Count - 1));
+                    w.WriteEndElement();
+                }
+                w.WriteStartElement("mergeCells", X);
+                w.WriteAttributeString("count", (7 + (hits.Count == 0 ? 1 : 0) + (entries.Count == 0 ? 1 : 0)).ToString(CultureInfo.InvariantCulture));
+                MergeRow(w, 1, 8); MergeRow(w, 4, 8); MergeRow(w, 5, 8);
+                MergeRow(w, 14, 8); MergeRow(w, 15, 8); MergeRow(w, 16, 8);
+                MergeRow(w, emptyTitle, 8);
+                if (hits.Count == 0) MergeRow(w, teamFirst, 8);
+                if (entries.Count == 0) MergeRow(w, emptyFirst, 6);
+                w.WriteEndElement();
+                if (teamLinks + emptyLinks > 0)
+                {
+                    w.WriteStartElement("hyperlinks", X);
+                    for (int i = 0; i < teamLinks; i++)
+                    {
+                        TeamHit hit = hits[i];
+                        w.WriteStartElement("hyperlink", X);
+                        w.WriteAttributeString("ref", "G" + (teamFirst + i));
+                        w.WriteAttributeString("location", "'" + hit.Sheet.Replace("'", "''") + "'!" + hit.Address);
+                        w.WriteAttributeString("display", hit.Address);
+                        w.WriteEndElement();
+                    }
+                    for (int i = 0; i < emptyLinks; i++)
+                    {
+                        EmptyCell e = entries[i];
+                        w.WriteStartElement("hyperlink", X);
+                        w.WriteAttributeString("ref", "E" + (emptyFirst + i));
+                        w.WriteAttributeString("location", "'" + e.Sheet.Replace("'", "''") + "'!" + e.Address);
+                        w.WriteAttributeString("display", e.Address);
+                        w.WriteEndElement();
+                    }
+                    w.WriteEndElement();
+                }
+                w.WriteEndElement(); w.WriteEndDocument();
+            }
+        }
+
+        public void Main()
+        {
+            string temp = null;
+            try
+            {
+                Dts.Variables["User::AuditMailBody"].Value = "";
+                string root = Path.GetFullPath("//psrs/BankFiles/Support/AdminReport");
+                if (!Directory.Exists(root))
+                    throw new Exception("Output folder not found or inaccessible: " + root);
+                DateTime runTime = DateTime.Now;
+                string desktop = Path.Combine(root, runTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                Directory.CreateDirectory(desktop);
+
+                string dateFrom = Convert.ToString(Dts.Variables["User::DateFrom"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                string dateTo = Convert.ToString(Dts.Variables["User::DateTo"].Value,
+                    CultureInfo.InvariantCulture).Trim();
+                DateTime parsedFrom, parsedTo;
+                if (!DateTime.TryParseExact(dateFrom, "yyyyMMdd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out parsedFrom) ||
+                    !DateTime.TryParseExact(dateTo, "yyyyMMdd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out parsedTo) || parsedFrom > parsedTo || dateTo == "99991231")
+                    throw new Exception("Invalid report date range.");
+                string time = runTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                List<EmptyCell> empty = new List<EmptyCell>();
+                int noDataSheets = 0;
+                List<TeamHit> teamHits = new List<TeamHit>();
+                long[,] teamCounts = new long[TeamNames.Length, 2];
+                Dictionary<string, int> teamKeys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < TeamNames.Length; i++) teamKeys.Add(NameKey(TeamNames[i]), i);
+                string path = Path.Combine(desktop, "CRM_Admin_Audit_" +
+                    dateFrom + "_" + dateTo + "_" + time + ".xlsx");
+                temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                using (ExcelPackage p = ExcelPackage.Open(temp,
+                    FileMode.CreateNew, FileAccess.ReadWrite))
+                {
+                    Uri uri = new Uri("/xl/workbook.xml", UriKind.Relative);
+                    PackagePart book = p.CreatePart(uri, CT + "sheet.main+xml",
+                        CompressionOption.Normal);
+                    p.CreateRelationship(uri, TargetMode.Internal, R + "/officeDocument");
+                    PackagePart styles = p.CreatePart(new Uri("/xl/styles.xml", UriKind.Relative),
+                        CT + "styles+xml", CompressionOption.Normal);
+                    book.CreateRelationship(new Uri("styles.xml", UriKind.Relative),
+                        TargetMode.Internal, R + "/styles", "rIdStyles");
+                    WriteStyles(styles);
+                    for (int i = 0; i < Names.Length; i++)
+                    {
+                        string key = "User::R" + i.ToString("00");
+                        DataTable t;
+                        try { t = ToTable(Dts.Variables[key].Value); }
+                        catch (Exception e) { throw new Exception(key + ": " + e.Message, e); }
+                        string rel = "worksheets/sheet" + (i + 1) + ".xml";
+                        PackagePart sheet = p.CreatePart(new Uri("/xl/" + rel, UriKind.Relative),
+                            CT + "worksheet+xml", CompressionOption.Normal);
+                        book.CreateRelationship(new Uri(rel, UriKind.Relative),
+                            TargetMode.Internal, R + "/worksheet", "rId" + (i + 1));
+                        ValidateChangedColumns(i, t);
+                        if (t.Rows.Count == 0) noDataSheets++;
+                        WriteSheet(sheet, t, QueryForSSMS(i, dateFrom, dateTo));
+                        ScanEmpty(t, Names[i], empty);
+                        if (i != 0) ScanTeam(t, Names[i], teamHits, teamCounts, teamKeys);
+                        bool more = true;
+                        Dts.Events.FireInformation(0, "Excel Export",
+                            key + ": " + t.Rows.Count + " rows", "", 0, ref more);
+                    }
+                    int reportId = Names.Length + 1;
+                    string reportRel = "worksheets/sheet" + reportId + ".xml";
+                    PackagePart emptyPart = p.CreatePart(new Uri("/xl/" + reportRel, UriKind.Relative),
+                        CT + "worksheet+xml", CompressionOption.Normal);
+                    book.CreateRelationship(new Uri(reportRel, UriKind.Relative),
+                        TargetMode.Internal, R + "/worksheet", "rId" + reportId);
+                    WriteControlReport(emptyPart, empty, noDataSheets, DateTime.Now,
+                        teamHits, teamCounts);
+                    WriteBook(book);
+                }
+                File.Move(temp, path);
+                temp = null;
+                Dts.Variables["User::AuditMailBody"].Value =
+                    "\u05D4\u05E4\u05E7\u05EA \u05D3\u05D5\u05D7 \u05D1\u05D9\u05E7\u05D5\u05E8\u05EA CRM \u05D4\u05E1\u05EA\u05D9\u05D9\u05DE\u05D4 \u05D1\u05D4\u05E6\u05DC\u05D7\u05D4." + "\r\n\r\n" +
+                    "\u05EA\u05E7\u05D5\u05E4\u05EA \u05D4\u05D1\u05D9\u05E7\u05D5\u05E8\u05EA: " + parsedFrom.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " - " +
+                    parsedTo.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + "\r\n" +
+                    "\u05E0\u05EA\u05D9\u05D1 \u05D4\u05E7\u05D5\u05D1\u05E5:" + "\r\n" + path + "\r\n\r\n" +
+                    "\u05EA\u05D9\u05E7\u05D9\u05D9\u05EA \u05D4\u05E9\u05DE\u05D9\u05E8\u05D4:" + "\r\n" + root + "\r\n\r\n" +
+                    "\u05D2\u05D9\u05DC\u05D9\u05D5\u05E0\u05D5\u05EA \u05E9\u05E0\u05D1\u05D3\u05E7\u05D5: " + Names.Length + "\r\n" +
+                    "\u05D2\u05D9\u05DC\u05D9\u05D5\u05E0\u05D5\u05EA \u05DC\u05DC\u05D0 \u05E0\u05EA\u05D5\u05E0\u05D9\u05DD: " + noDataSheets + "\r\n" +
+                    "\u05E1\u05D4\u05F4\u05DB \u05EA\u05D0\u05D9\u05DD \u05E8\u05D9\u05E7\u05D9\u05DD: " + empty.Count + "\r\n" +
+                    "\u05D4\u05E2\u05E8\u05D4: \u05D4\u05E1\u05E4\u05D9\u05E8\u05D4 \u05DB\u05D5\u05DC\u05DC\u05EA \u05D2\u05DD \u05EA\u05D0\u05D9 \u05D4\u05E2\u05E8\u05D5\u05EA \u05E9\u05E2\u05E9\u05D5\u05D9\u05D9\u05DD \u05DC\u05D4\u05D9\u05D5\u05EA \u05E8\u05D9\u05E7\u05D9\u05DD \u05D1\u05DE\u05DB\u05D5\u05D5\u05DF.";
+                bool again = true;
+                Dts.Events.FireInformation(0, "Excel Export", "Created: " + path,
+                    "", 0, ref again);
+                Dts.TaskResult = (int)DTSExecResult.Success;
+            }
+            catch (Exception ex)
+            {
+                if (temp != null) { try { File.Delete(temp); } catch { } }
+                Dts.Events.FireError(0, "Excel Export", ex.ToString(), "", 0);
+                Dts.TaskResult = (int)DTSExecResult.Failure;
+            }
+        }
+    }
+}
