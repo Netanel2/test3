@@ -11,3 +11,4 @@ javascript:(async()=>{let s;try{s=await navigator.clipboard.readText()}catch{s=p
 
 נוכחות
 06:45
+javascript:(()=>{let a={};document.querySelectorAll('tr[id$="_uxMainDivuhItemsTR"]').forEach(r=>{let v=k=>r.querySelector('input[id$="_'+k+'"]')?.value||'',d=v('uxReferenceDate'),i=v('uxEditingInTime'),o=v('uxEditingOutTime');if(d&&(i||o)&&v('uxIsDivuhVisible')==='True')(a[d.split(' ')[0].split('/').reverse().join('-')]??=[]).push([i,o])});navigator.clipboard.writeText(JSON.stringify(a)).then(()=>alert('השעות הועתקו'))})()
