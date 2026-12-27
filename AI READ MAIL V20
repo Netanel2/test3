@@ -1,4 +1,4 @@
-javascript:(()=>{let a={};document.querySelectorAll('tr[id$="_uxMainDivuhItemsTR"]').forEach(r=>{let v=k=>r.querySelector('input[id$="_'+k+'"]')?.value,d=v('uxReferenceDate'),i=v('uxEditingInTime'),o=v('uxEditingOutTime');if(d&&i&&o&&v('uxIsDivuhVisible')==='True')(a[d.split(' ')[0].split('/').reverse().join('-')]??=[]).push([i,o])});let s=JSON.stringify(a);navigator.clipboard.writeText(s).then(()=>alert('השעות הועתקו')).catch(()=>prompt('העתק את השעות',s))})()
+javascript:(()=>{let a={};document.querySelectorAll('tr[id$="_uxMainDivuhItemsTR"]').forEach(r=>{let v=k=>r.querySelector('input[id$="_'+k+'"]')?.value||'',d=v('uxReferenceDate'),i=v('uxEditingInTime'),o=v('uxEditingOutTime');if(d&&(i||o)&&v('uxIsDivuhVisible')==='True')(a[d.split(' ')[0].split('/').reverse().join('-')]??=[]).push([i,o])});navigator.clipboard.writeText(JSON.stringify(a)).then(()=>alert('השעות הועתקו'))})()
 
 
 javascript:(async()=>{let s;try{s=await navigator.clipboard.readText()}catch{s=prompt('הדבק את השעות')}if(!s)return;try{let a=JSON.parse(s),n=0;document.querySelectorAll('input[fieldname="day"]').forEach(d=>{let j=d.id.split('_').pop();(a[d.value]||[]).slice(0,4).forEach(([i,o],k)=>{[i,o].forEach((t,x)=>t.split(':').forEach((v,y)=>{let e=document.querySelector('[name="time_'+['start','end'][x]+'_'+(k+1)+'_'+['HH','MM'][y]+'_'+j+'"]');if(e&&!e.disabled&&!e.readOnly){e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));n++}}))})});alert('עודכנו '+n+' שדות שעות')}catch{alert('נתונים לא תקינים')}})()
@@ -6,9 +6,9 @@ javascript:(async()=>{let s;try{s=await navigator.clipboard.readText()}catch{s=p
 
 
 
-יש ששורה אחת שיש רק כניסה ללא יציאה וזה לא העתיק אותה לדוגמה: 
-09/12 ד
+ועכשיו שישאל אותי מתי הייתי כונן ואם הייתי כונן ביום חול אז שיכניס לי עוד שורה
+שילחץ על זה.: 
+<td rowspan="1" major="1" align="center"><img src="images/corner-left-down.png" onclick="addRow(this,true)" title="לחץ להוספת שורה" border="0" style="cursor:hand;cursor:pointer;"></td>
 
-נוכחות
-06:45
-javascript:(()=>{let a={};document.querySelectorAll('tr[id$="_uxMainDivuhItemsTR"]').forEach(r=>{let v=k=>r.querySelector('input[id$="_'+k+'"]')?.value||'',d=v('uxReferenceDate'),i=v('uxEditingInTime'),o=v('uxEditingOutTime');if(d&&(i||o)&&v('uxIsDivuhVisible')==='True')(a[d.split(' ')[0].split('/').reverse().join('-')]??=[]).push([i,o])});navigator.clipboard.writeText(JSON.stringify(a)).then(()=>alert('השעות הועתקו'))})()
+ואז יוסיף לי אם זה יום חול 19:00 עד 19:01\
+ואם זה יום שבת אז 8:00 עד 8:01
